@@ -1,0 +1,7 @@
+Manifest-Version: 1.0
+Java-Version: 25
+Build-Jdk-Spec: 25
+Implementation-Title: PackagedFoodStore
+Implementation-Version: 1.0.0-SNAPSHOT
+Created-By: Maven Integration for Eclipse
+

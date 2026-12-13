@@ -1,0 +1,27 @@
+
+# Maven
+target/
+*.class
+
+# Eclipse
+.metadata/
+.settings/
+.project
+.classpath
+.factorypath
+
+# IntelliJ
+.idea/
+*.iml
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
