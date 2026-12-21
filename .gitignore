@@ -1,4 +1,3 @@
-
 # Maven
 target/
 *.class
@@ -6,15 +5,13 @@ target/
 # Eclipse
 .metadata/
 .settings/
-.project
-.classpath
 .factorypath
 
 # IntelliJ
 .idea/
 *.iml
 
-# Environment variables and secrets
+# Environment variables
 .env
 .env.*
 !.env.example
@@ -25,3 +22,5 @@ target/
 # OS
 .DS_Store
 Thumbs.db
+.project
+.classpath
