@@ -1,0 +1,27 @@
+
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Packaged Food Store</title>
+</head>
+<body>
+    <h1>Hệ thống quản lý cửa hàng thực phẩm đóng gói</h1>
+
+    <p>Đăng nhập thành công!</p>
+
+    <p>
+        Xin chào,
+        <strong th:text="${username}">admin</strong>
+    </p>
+
+    <p>Vai trò: <strong>ADMIN</strong></p>
+
+    <a href="/products">Xem danh sách sản phẩm (API)</a>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Đăng xuất</button>
+    </form>
+</body>
+</html>
