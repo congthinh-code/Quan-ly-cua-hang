@@ -3,7 +3,10 @@ package com.packagedfoodstore.controller;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,8 +17,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import com.packagedfoodstore.product.ProductService;
 
@@ -77,6 +82,50 @@ class ProductControllerTests {
         mockMvc.perform(get("/products").param("name", "khong-co-san-pham-nay"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void adminUpdatesProduct() throws Exception {
+        var id = createProduct("Mì gói cũ", "5000", "Đồ khô");
+
+        updateProduct(id, """
+                {"name": "Mì gói mới", "price": 6000, "categories": ["Mì"]}
+                """)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(id))
+            .andExpect(jsonPath("$.name").value("Mì gói mới"));
+
+        mockMvc.perform(get("/products/{id}", id))
+            .andExpect(jsonPath("$.name").value("Mì gói mới"))
+            .andExpect(jsonPath("$.price").value(6000))
+            .andExpect(jsonPath("$.categories", contains("Mì")));
+    }
+
+    @Test
+    void invalidUpdateReturns400AndKeepsProduct() throws Exception {
+        var id = createProduct("Gạo lứt", "40000", "Đồ khô");
+
+        updateProduct(id, "{\"name\": \"Tên khác\", \"price\": -1}")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Giá sản phẩm phải lớn hơn 0"));
+
+        mockMvc.perform(get("/products/{id}", id))
+            .andExpect(jsonPath("$.name").value("Gạo lứt"))
+            .andExpect(jsonPath("$.price").value(40000));
+    }
+
+    @Test
+    void updatingUnknownProductReturns404() throws Exception {
+        updateProduct("unknown-id", "{\"name\": \"Bánh\", \"price\": 1000}")
+            .andExpect(status().isNotFound());
+    }
+
+    private ResultActions updateProduct(String id, String json)
+            throws Exception {
+
+        return mockMvc.perform(put("/products/{id}", id)
+                .with(user("admin").roles("ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     private String createProduct(

@@ -29,7 +29,7 @@ class ProductServiceTests {
     void createsProductWithCleanedData() {
         var created = productService.createProduct(
                 "  Bánh quy bơ  ", PRICE,
-                Arrays.asList("Bánh kẹo", " Bánh kẹo ", "", null));
+                Arrays.asList("Bánh kẹo", " bánh kẹo ", "", null));
 
         var found = productService.findById(created.getId().toString());
 

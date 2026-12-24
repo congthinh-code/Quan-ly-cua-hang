@@ -3,8 +3,10 @@ package com.packagedfoodstore.product;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import javax.money.Monetary;
@@ -160,7 +162,8 @@ public class ProductService {
         return Money.of(price, Monetary.getCurrency("VND"));
     }
 
-    // Bỏ danh mục trống và danh mục trùng
+    // Bỏ danh mục trống và danh mục trùng.
+    // SQL Server coi "Đồ hộp" và "đồ hộp" là trùng, nên chỉ giữ tên đầu tiên.
     private static List<String> validateCategories(
             Collection<String> categories) {
 
@@ -168,11 +171,15 @@ public class ProductService {
             return List.of();
         }
 
-        List<String> cleaned = categories.stream()
+        Map<String, String> unique = new LinkedHashMap<>();
+
+        categories.stream()
             .filter(category -> category != null && !category.isBlank())
             .map(String::trim)
-            .distinct()
-            .toList();
+            .forEach(category -> unique.putIfAbsent(
+                category.toLowerCase(Locale.ROOT), category));
+
+        List<String> cleaned = List.copyOf(unique.values());
 
         if (cleaned.stream()
                 .anyMatch(category -> category.length() > MAX_CATEGORY_LENGTH)) {

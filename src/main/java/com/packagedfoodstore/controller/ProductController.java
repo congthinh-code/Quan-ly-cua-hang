@@ -7,6 +7,7 @@ import org.salespointframework.catalog.Product;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,9 +46,25 @@ public class ProductController {
     // API tạo sản phẩm
     @PostMapping
     public ProductResponse createProduct(
-            @RequestBody CreateProductRequest request) {
+            @RequestBody ProductRequest request) {
 
         Product product = productService.createProduct(
+            request.name(),
+            request.price(),
+            request.categories()
+        );
+
+        return toResponse(product);
+    }
+
+    // API cập nhật sản phẩm
+    @PutMapping("/{id}")
+    public ProductResponse updateProduct(
+            @PathVariable("id") String id,
+            @RequestBody ProductRequest request) {
+
+        Product product = productService.updateProduct(
+            id,
             request.name(),
             request.price(),
             request.categories()
@@ -69,7 +86,8 @@ public class ProductController {
         );
     }
 
-    public record CreateProductRequest(
+    // Dùng chung cho tạo và cập nhật
+    public record ProductRequest(
         String name,
         BigDecimal price,
         List<String> categories
