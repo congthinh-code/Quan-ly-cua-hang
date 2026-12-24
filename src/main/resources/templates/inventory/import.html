@@ -1,0 +1,474 @@
+
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/layout :: head('Nhập kho')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+
+    <div class="title-row">
+        <div>
+            <h1>Nhập kho</h1>
+            <p class="muted">Thêm lô hàng mới vào kho.</p>
+        </div>
+        <a th:href="@{/inventory/batches}" class="button button-secondary">
+            Quay lại
+        </a>
+    </div>
+
+    <div class="form-card">
+
+        <div th:if="${errorMessage}" class="notice error"
+             th:text="${errorMessage}"></div>
+
+        <form id="importForm" th:action="@{/inventory/import}" method="post">
+
+            <div class="form-group">
+                <label for="productId">Sản phẩm</label>
+                <select id="productId" name="productId" required>
+                    <option value="">-- Chọn sản phẩm --</option>
+                    <option th:each="product : ${products}"
+                            th:value="${product.id}"
+                            th:text="${product.name}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="batchCode">Mã lô hàng</label>
+                <input type="text"
+                       id="batchCode"
+                       name="batchCode"
+                       maxlength="50"
+                       placeholder="Ví dụ: COSY-LOT-003"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="importDateDisplay">Ngày nhập kho</label>
+                <input type="text"
+                       id="importDateDisplay"
+                       autocomplete="off"
+                       inputmode="numeric"
+                       maxlength="10"
+                       required>
+
+                <input type="hidden"
+                       id="importDate"
+                       name="importDate"
+                       th:value="${today}">
+            </div>
+
+            <div class="form-group">
+                <label for="manufactureDateDisplay">Ngày sản xuất</label>
+                <input type="text"
+                       id="manufactureDateDisplay"
+                       autocomplete="off"
+                       inputmode="numeric"
+                       maxlength="10"
+                       required>
+
+                <input type="hidden"
+                       id="manufactureDate"
+                       name="manufactureDate">
+            </div>
+
+            <div class="form-group">
+                <label for="expiryDateDisplay">Ngày hết hạn</label>
+                <input type="text"
+                       id="expiryDateDisplay"
+                       autocomplete="off"
+                       inputmode="numeric"
+                       maxlength="10"
+                       required>
+
+                <input type="hidden"
+                       id="expiryDate"
+                       name="expiryDate">
+            </div>
+
+            <div class="form-group">
+                <label for="quantity">Số lượng nhập</label>
+                <input type="number"
+                       id="quantity"
+                       name="quantity"
+                       min="1"
+                       step="1"
+                       placeholder="Nhập số lượng"
+                       required>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="button">
+                    Xác nhận nhập kho
+                </button>
+
+                <a th:href="@{/inventory}" class="button button-secondary">
+                    Hủy
+                </a>
+            </div>
+
+        </form>
+    </div>
+
+</main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const fields = [
+        {
+            display: document.getElementById("importDateDisplay"),
+            hidden: document.getElementById("importDate"),
+            name: "Ngày nhập kho"
+        },
+        {
+            display: document.getElementById("manufactureDateDisplay"),
+            hidden: document.getElementById("manufactureDate"),
+            name: "Ngày sản xuất"
+        },
+        {
+            display: document.getElementById("expiryDateDisplay"),
+            hidden: document.getElementById("expiryDate"),
+            name: "Ngày hết hạn"
+        }
+    ];
+
+    const positions = [0, 1, 3, 4, 6, 7, 8, 9];
+
+    function createDigits(value) {
+        const numbers = value.replace(/\D/g, "").slice(0, 8);
+
+        return Array.from(
+            { length: 8 },
+            (_, index) => numbers[index] || ""
+        );
+    }
+
+    function renderSegment(first, second, placeholder) {
+        if (!first && !second) {
+            return placeholder + placeholder;
+        }
+
+        if (first && !second) {
+            return first;
+        }
+
+        if (!first && second) {
+            return second === "0" ? "0" : "0" + second;
+        }
+
+        return first + second;
+    }
+
+    function renderDate(digits) {
+        const day = renderSegment(digits[0], digits[1], "d");
+        const month = renderSegment(digits[2], digits[3], "m");
+
+        const year = digits.slice(4, 8)
+            .map(value => value || "y")
+            .join("");
+
+        return day + "/" + month + "/" + year;
+    }
+
+    function getDisplayPositions(digits) {
+        const day = renderSegment(digits[0], digits[1], "d");
+        const month = renderSegment(digits[2], digits[3], "m");
+
+        const result = [];
+
+        result[0] = 0;
+        result[1] = digits[0] && !digits[1] ? 1 :
+                    !digits[0] && digits[1] ? 1 : 1;
+
+        result[2] = day.length + 1;
+        result[3] = day.length + 2;
+
+        result[4] = day.length + month.length + 2;
+        result[5] = result[4] + 1;
+        result[6] = result[4] + 2;
+        result[7] = result[4] + 3;
+
+        return result;
+    }
+
+    function setCaret(input, digits, index) {
+        const map = getDisplayPositions(digits);
+        const position = index >= 8
+            ? input.value.length
+            : map[Math.max(0, index)];
+
+        input.setSelectionRange(position, position);
+    }
+
+    function updateDisplay(field, digits, caretIndex) {
+        field.display.value = renderDate(digits);
+        setCaret(field.display, digits, caretIndex);
+        field.hidden.value = "";
+        field.display.setCustomValidity("");
+    }
+
+    function setupField(field) {
+
+        const input = field.display;
+
+        const initial = field.hidden.value || "";
+
+        let digits = createDigits(
+            initial
+                ? initial.split("-").reverse().join("")
+                : ""
+        );
+
+        // Chuyển ngày ISO thành dd/MM/yyyy.
+        if (initial) {
+            const parts = initial.split("-");
+            if (parts.length === 3) {
+                digits = createDigits(parts[2] + parts[1] + parts[0]);
+            }
+        }
+
+        input.value = renderDate(digits);
+
+        function insertText(text, start, end) {
+
+            const numbers = text.replace(/\D/g, "");
+
+            if (!numbers) return;
+
+            const map = getDisplayPositions(digits);
+
+            let index = 0;
+
+            for (let i = 0; i < 8; i++) {
+                if (map[i] < start) {
+                    index = i + 1;
+                }
+            }
+
+            const selected = [];
+
+            for (let i = 0; i < 8; i++) {
+                const position = map[i];
+
+                if (position >= start && position < end) {
+                    selected.push(i);
+                }
+            }
+
+            selected.forEach(i => digits[i] = "");
+
+            if (selected.length > 0) {
+                index = selected[0];
+            }
+
+            for (const number of numbers) {
+
+                if (index >= 8) break;
+
+                // Nhập vào vị trí thứ hai của ngày/tháng:
+                // tự thêm số 0 phía trước nếu cần.
+                if ((index === 1 || index === 3) &&
+                    !digits[index - 1] &&
+                    number !== "0") {
+
+                    digits[index - 1] = "0";
+                }
+
+                digits[index] = number;
+                index++;
+            }
+
+            updateDisplay(field, digits, index);
+        }
+
+        input.addEventListener("beforeinput", function (event) {
+
+            const type = event.inputType;
+
+            if (!type) return;
+
+            if (type.startsWith("insert")) {
+
+                if (type === "insertFromPaste") {
+                    event.preventDefault();
+
+                    const text = event.data ||
+                        (event.dataTransfer
+                            ? event.dataTransfer.getData("text")
+                            : "");
+
+                    if (text) {
+                        insertText(
+                            text,
+                            input.selectionStart,
+                            input.selectionEnd
+                        );
+                    }
+
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (event.data) {
+                    insertText(
+                        event.data,
+                        input.selectionStart,
+                        input.selectionEnd
+                    );
+                }
+
+                return;
+            }
+
+            if (type.startsWith("delete")) {
+
+                event.preventDefault();
+
+                const start = input.selectionStart;
+                const end = input.selectionEnd;
+
+                const map = getDisplayPositions(digits);
+
+                let targets = [];
+
+                if (start !== end) {
+
+                    for (let i = 0; i < 8; i++) {
+                        if (map[i] >= start && map[i] < end) {
+                            targets.push(i);
+                        }
+                    }
+
+                } else if (type === "deleteContentBackward") {
+
+                    for (let i = 0; i < 8; i++) {
+                        if (map[i] < start) {
+                            targets = [i];
+                        }
+                    }
+
+                } else if (type === "deleteContentForward") {
+
+                    for (let i = 0; i < 8; i++) {
+                        if (map[i] >= start) {
+                            targets = [i];
+                            break;
+                        }
+                    }
+                }
+
+                targets.forEach(i => digits[i] = "");
+
+                const caretIndex = targets.length
+                    ? targets[0]
+                    : 0;
+
+                updateDisplay(field, digits, caretIndex);
+            }
+        });
+
+        input.addEventListener("paste", function (event) {
+
+            event.preventDefault();
+
+            insertText(
+                event.clipboardData.getData("text"),
+                input.selectionStart,
+                input.selectionEnd
+            );
+        });
+
+        input.addEventListener("blur", function () {
+            validateDate(field);
+        });
+    }
+
+    function validateDate(field) {
+
+        const value = field.display.value;
+
+        const match = value.match(
+            /^(\d{2})\/(\d{2})\/(\d{4})$/
+        );
+
+        if (!match) {
+            field.hidden.value = "";
+
+            field.display.setCustomValidity(
+                field.name + " phải nhập đầy đủ ngày, tháng và năm."
+            );
+
+            return false;
+        }
+
+        const day = Number(match[1]);
+        const month = Number(match[2]);
+        const year = Number(match[3]);
+
+        const date = new Date(year, month - 1, day);
+
+        const valid =
+            date.getFullYear() === year &&
+            date.getMonth() === month - 1 &&
+            date.getDate() === day;
+
+        if (!valid) {
+            field.hidden.value = "";
+
+            field.display.setCustomValidity(
+                field.name + " không hợp lệ."
+            );
+
+            return false;
+        }
+
+        field.hidden.value =
+            String(year).padStart(4, "0") + "-" +
+            String(month).padStart(2, "0") + "-" +
+            String(day).padStart(2, "0");
+
+        field.display.setCustomValidity("");
+
+        return true;
+    }
+
+    fields.forEach(setupField);
+
+    document.getElementById("importForm")
+        .addEventListener("submit", function (event) {
+
+            let valid = true;
+
+            fields.forEach(function (field) {
+                if (!validateDate(field)) {
+                    valid = false;
+                }
+            });
+
+            if (!valid) {
+                event.preventDefault();
+
+                const firstInvalid = fields.find(
+                    field => !field.display.checkValidity()
+                );
+
+                if (firstInvalid) {
+                    firstInvalid.display.reportValidity();
+                    firstInvalid.display.focus();
+                }
+            }
+        });
+
+});
+</script>
+
+</body>
+</html>
