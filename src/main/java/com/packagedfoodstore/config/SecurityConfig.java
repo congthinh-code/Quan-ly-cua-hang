@@ -12,6 +12,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -79,6 +80,13 @@ public class SecurityConfig {
                                         HttpStatus.UNAUTHORIZED,
                                         "Bạn cần đăng nhập để thực hiện thao tác này"),
                                 productApi
+                        )
+
+                        // Trang web: hiện trang lỗi 403. Nếu bỏ dòng này,
+                        // phần trả JSON bên dưới sẽ áp dụng cho cả trang web
+                        .defaultAccessDeniedHandlerFor(
+                                new AccessDeniedHandlerImpl(),
+                                new NegatedRequestMatcher(productApi)
                         )
 
                         // API: trả JSON 403 khi thiếu quyền hoặc sai CSRF token
