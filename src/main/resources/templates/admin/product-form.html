@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:with="title=${productId == null} ? 'Thêm sản phẩm' : 'Sửa sản phẩm'">
+<head th:replace="~{fragments/layout :: head(${title})}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container narrow">
+        <h1 th:text="${title}">Thêm sản phẩm</h1>
+
+        <p class="notice error" role="alert"
+           th:if="${error}" th:text="${error}">Lỗi</p>
+
+        <form class="stacked" method="post"
+              th:action="${productId == null}
+                  ? @{/admin/products}
+                  : @{/admin/products/{id}(id=${productId})}">
+            <label>
+                Tên sản phẩm
+                <input type="text" name="name" maxlength="100" required
+                       th:value="${form.name}">
+            </label>
+
+            <label>
+                Giá (đồng)
+                <input type="text" name="price" inputmode="numeric" required
+                       placeholder="Ví dụ: 15.000" th:value="${form.price}">
+            </label>
+
+            <label>
+                Danh mục
+                <textarea name="categories" rows="4"
+                          aria-describedby="categories-hint"
+                          th:text="${form.categories}"></textarea>
+            </label>
+            <p class="hint" id="categories-hint">Mỗi dòng một danh mục. Có thể để trống.</p>
+
+            <div class="actions">
+                <button class="button" type="submit">Lưu</button>
+                <a th:href="${productId == null}
+                       ? @{/catalog}
+                       : @{/catalog/{id}(id=${productId})}">Hủy</a>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

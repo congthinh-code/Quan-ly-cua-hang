@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Không có quyền truy cập')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container narrow">
+        <p class="muted">Lỗi 403</p>
+        <h1>Không có quyền truy cập</h1>
+        <p>Tài khoản của bạn không được phép làm việc này, hoặc trang đã mở quá lâu.
+           Bạn hãy tải lại trang trước đó rồi thử lại.</p>
+        <p><a class="button" th:href="@{/catalog}">Xem danh sách sản phẩm</a></p>
+    </main>
+</body>
+</html>

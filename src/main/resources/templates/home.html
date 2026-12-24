@@ -1,38 +1,32 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Packaged Food Store</title>
-</head>
+<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
 <body>
-    <h1>Hệ thống quản lý cửa hàng thực phẩm đóng gói</h1>
+    <header th:replace="~{fragments/layout :: header}"></header>
 
-    <!-- Chưa đăng nhập -->
-    <div th:if="${username == null}">
-        <p>Bạn chưa đăng nhập.</p>
-        <a th:href="@{/login}">Đăng nhập</a>
-    </div>
+    <main class="container">
+        <h1>Hệ thống quản lý cửa hàng thực phẩm đóng gói</h1>
 
-    <!-- Đã đăng nhập -->
-    <div th:if="${username != null}">
-        <p>
-            Xin chào,
-            <strong th:text="${username}">username</strong>
+        <!-- Chưa đăng nhập -->
+        <p th:if="${username == null}">
+            Bạn chưa đăng nhập.
+            <a th:href="@{/login}">Đăng nhập</a>
         </p>
 
-        <p>
-            Vai trò:
-            <strong th:text="${#strings.listJoin(roles, ', ')}">role</strong>
-        </p>
+        <!-- Đã đăng nhập -->
+        <div th:if="${username != null}">
+            <p>
+                Xin chào,
+                <strong th:text="${username}">username</strong>
+            </p>
 
-        <form th:action="@{/logout}" method="post">
-            <button type="submit">Đăng xuất</button>
-        </form>
-    </div>
+            <p>
+                Vai trò:
+                <strong th:text="${#strings.listJoin(roles, ', ')}">role</strong>
+            </p>
+        </div>
 
-    <p>
-        <a th:href="@{/products}">Xem danh sách sản phẩm (API)</a>
-    </p>
+        <p><a class="button" th:href="@{/catalog}">Xem sản phẩm</a></p>
+    </main>
 </body>
 </html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Sản phẩm')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container">
+        <p class="notice" role="status"
+           th:if="${message}" th:text="${message}">Đã xóa</p>
+
+        <div class="title-row">
+            <h1>Sản phẩm</h1>
+            <a class="button" sec:authorize="hasRole('ADMIN')"
+               th:href="@{/admin/products/new}">Thêm sản phẩm</a>
+        </div>
+
+        <form class="search" th:action="@{/catalog}" method="get">
+            <label>
+                Tên sản phẩm
+                <input type="search" name="name" th:value="${name}"
+                       placeholder="Ví dụ: banh quy">
+            </label>
+
+            <label>
+                Danh mục
+                <select name="category">
+                    <option value="">Tất cả danh mục</option>
+                    <option th:each="item : ${categories}"
+                            th:value="${item}" th:text="${item}"
+                            th:selected="${item == category}">Danh mục</option>
+                </select>
+            </label>
+
+            <button class="button" type="submit">Tìm</button>
+            <a th:if="${name != '' or category != ''}"
+               th:href="@{/catalog}">Bỏ lọc</a>
+        </form>
+
+        <p class="muted" th:text="|${products.size()} sản phẩm|">0 sản phẩm</p>
+
+        <p class="empty" th:if="${products.isEmpty()}">
+            Không tìm thấy sản phẩm phù hợp.
+        </p>
+
+        <table th:unless="${products.isEmpty()}">
+            <thead>
+                <tr>
+                    <th>Tên sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th class="number">Giá</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="product : ${products}">
+                    <td>
+                        <a th:href="@{/catalog/{id}(id=${product.id})}"
+                           th:text="${product.name}">Tên sản phẩm</a>
+                    </td>
+                    <td th:text="${#strings.listJoin(product.categories, ', ')}">Danh mục</td>
+                    <td class="number"
+                        th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                </tr>
+            </tbody>
+        </table>
+    </main>
+</body>
+</html>
