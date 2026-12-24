@@ -52,7 +52,8 @@ public class SecurityConfig {
                         // Ai cũng xem được sản phẩm
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/products/**"
+                                "/products/**",
+                                "/catalog/**"
                         ).permitAll()
 
                         // Thêm, sửa, xóa sản phẩm: chỉ ADMIN

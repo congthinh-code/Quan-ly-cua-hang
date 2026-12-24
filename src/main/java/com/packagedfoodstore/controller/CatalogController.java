@@ -1,0 +1,48 @@
+package com.packagedfoodstore.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import com.packagedfoodstore.product.ProductService;
+
+// Các trang xem sản phẩm, ai cũng mở được
+@Controller
+@RequestMapping("/catalog")
+public class CatalogController {
+
+    private final ProductService productService;
+
+    public CatalogController(ProductService productService) {
+        this.productService = productService;
+    }
+
+    @GetMapping
+    public String list(
+            @RequestParam(name = "name", defaultValue = "") String name,
+            @RequestParam(name = "category", defaultValue = "") String category,
+            Model model) {
+
+        model.addAttribute("products", productService.search(name, category)
+            .stream()
+            .map(ProductView::of)
+            .toList());
+        model.addAttribute("categories", productService.findAllCategories());
+        model.addAttribute("name", name);
+        model.addAttribute("category", category);
+
+        return "catalog/list";
+    }
+
+    @GetMapping("/{id}")
+    public String detail(@PathVariable("id") String id, Model model) {
+
+        model.addAttribute("product",
+            ProductView.of(productService.getById(id)));
+
+        return "catalog/detail";
+    }
+}

@@ -1,8 +1,10 @@
 package com.packagedfoodstore.product;
 
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.text.Normalizer;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -57,7 +59,7 @@ public class ProductService {
     }
 
     // Tìm gần đúng theo tên và lọc theo danh mục.
-    // Điều kiện nào để trống thì được bỏ qua.
+    // Điều kiện nào để trống thì được bỏ qua. Kết quả xếp theo tên.
     public List<Product> search(String name, String category) {
 
         Streamable<Product> products =
@@ -70,6 +72,17 @@ public class ProductService {
         return products.stream()
             .filter(product ->
                 toSearchText(product.getName()).contains(keyword))
+            .sorted(Comparator.comparing(
+                Product::getName, vietnameseOrder()))
+            .toList();
+    }
+
+    // Lấy các danh mục đang có sản phẩm, xếp theo tên
+    public List<String> findAllCategories() {
+        return findAll().stream()
+            .flatMap(product -> product.getCategories().stream())
+            .distinct()
+            .sorted(vietnameseOrder())
             .toList();
     }
 
@@ -129,6 +142,11 @@ public class ProductService {
                 "Không thể xóa sản phẩm vì vẫn còn dữ liệu tồn kho",
                 exception);
         }
+    }
+
+    // Thứ tự chữ cái tiếng Việt, ví dụ "Đ" đứng sau "D"
+    private static Comparator<Object> vietnameseOrder() {
+        return Collator.getInstance(Locale.of("vi", "VN"));
     }
 
     // Bỏ dấu, chữ hoa và khoảng trắng thừa: "Bánh  Đậu" thành "banh dau"

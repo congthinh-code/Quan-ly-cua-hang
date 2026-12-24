@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${product.name})}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container">
+        <p><a th:href="@{/catalog}">Quay lại danh sách</a></p>
+
+        <h1 th:text="${product.name}">Tên sản phẩm</h1>
+
+        <p class="price"
+           th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</p>
+
+        <h2>Danh mục</h2>
+        <p class="muted" th:if="${product.categories.isEmpty()}">Chưa có danh mục.</p>
+        <ul class="tags" th:unless="${product.categories.isEmpty()}">
+            <li th:each="item : ${product.categories}">
+                <a th:href="@{/catalog(category=${item})}" th:text="${item}">Danh mục</a>
+            </li>
+        </ul>
+
+        <p class="muted">Mã sản phẩm: <span th:text="${product.id}">id</span></p>
+    </main>
+</body>
+</html>

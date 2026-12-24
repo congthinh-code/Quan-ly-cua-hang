@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<!-- Phần head dùng chung: th:replace="~{fragments/layout :: head('Tiêu đề')}" -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' | Packaged Food Store'">Packaged Food Store</title>
+    <link rel="stylesheet" th:href="@{/resources/css/app.css}">
+</head>
+
+<body>
+    <!-- Thanh đầu trang dùng chung: th:replace="~{fragments/layout :: header}" -->
+    <header class="site-header" th:fragment="header">
+        <div class="container site-header-inner">
+            <a class="brand" th:href="@{/}">Packaged Food Store</a>
+
+            <nav>
+                <a th:href="@{/catalog}">Sản phẩm</a>
+            </nav>
+
+            <div class="account">
+                <a sec:authorize="!isAuthenticated()" th:href="@{/login}">Đăng nhập</a>
+
+                <th:block sec:authorize="isAuthenticated()">
+                    <span sec:authentication="name">username</span>
+                    <form th:action="@{/logout}" method="post">
+                        <button class="link-button" type="submit">Đăng xuất</button>
+                    </form>
+                </th:block>
+            </div>
+        </div>
+    </header>
+</body>
+</html>
