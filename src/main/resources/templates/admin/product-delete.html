@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Xóa sản phẩm')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container narrow">
+        <h1>Xóa sản phẩm</h1>
+
+        <p class="notice error" role="alert"
+           th:if="${error}" th:text="${error}">Lỗi</p>
+
+        <p>Bạn có chắc muốn xóa <strong th:text="${product.name}">tên sản phẩm</strong>?
+           Thao tác này không thể hoàn tác.</p>
+
+        <form class="actions" method="post"
+              th:action="@{/admin/products/{id}/delete(id=${product.id})}">
+            <button class="button danger" type="submit">Xóa sản phẩm</button>
+            <a th:href="@{/catalog/{id}(id=${product.id})}">Hủy</a>
+        </form>
+    </main>
+</body>
+</html>

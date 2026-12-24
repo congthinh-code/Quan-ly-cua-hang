@@ -18,6 +18,9 @@ import java.util.List;
 import org.javamoney.moneta.Money;
 import org.junit.jupiter.api.Test;
 import org.salespointframework.catalog.Product;
+import org.salespointframework.inventory.UniqueInventory;
+import org.salespointframework.inventory.UniqueInventoryItem;
+import org.salespointframework.quantity.Quantity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -37,6 +40,9 @@ class ProductAdminControllerTests {
 
     @Autowired
     private ProductService productService;
+
+    @Autowired
+    private UniqueInventory<UniqueInventoryItem> inventory;
 
     @Test
     void onlyAdminCanOpenAdminPages() throws Exception {
@@ -124,6 +130,56 @@ class ProductAdminControllerTests {
         mockMvc.perform(get("/admin/products/{id}/edit", "unknown-id")
                 .with(admin()))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void adminDeletesProductAfterConfirming() throws Exception {
+        var id = createProduct("Trà gừng").getId().toString();
+
+        // Mở trang xác nhận thì sản phẩm vẫn còn
+        mockMvc.perform(get("/admin/products/{id}/delete", id).with(admin()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Trà gừng")));
+        assertThat(productService.findById(id)).isPresent();
+
+        mockMvc.perform(post("/admin/products/{id}/delete", id)
+                .with(admin()).with(csrf()))
+            .andExpect(redirectedUrl("/catalog"))
+            .andExpect(flash().attribute("message", "Đã xóa sản phẩm."));
+        assertThat(productService.findById(id)).isEmpty();
+
+        // Bấm xóa lần nữa thì sản phẩm không còn
+        mockMvc.perform(post("/admin/products/{id}/delete", id)
+                .with(admin()).with(csrf()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void customerCannotDeleteProduct() throws Exception {
+        var id = createProduct("Trà sen").getId().toString();
+
+        mockMvc.perform(post("/admin/products/{id}/delete", id)
+                .with(customer()).with(csrf()))
+            .andExpect(status().isForbidden());
+
+        assertThat(productService.findById(id)).isPresent();
+    }
+
+    @Test
+    void productWithStockShowsReasonInsteadOfDeleting() throws Exception {
+        var product = createProduct("Trà đào");
+        var id = product.getId().toString();
+        var item = inventory.save(
+                new UniqueInventoryItem(product, Quantity.of(5)));
+
+        mockMvc.perform(post("/admin/products/{id}/delete", id)
+                .with(admin()).with(csrf()))
+            .andExpect(status().isConflict())
+            .andExpect(content().string(containsString(
+                    "Không thể xóa sản phẩm vì vẫn còn dữ liệu tồn kho")));
+
+        assertThat(productService.findById(id)).isPresent();
+        inventory.delete(item);
     }
 
     private Product createProduct(String name) {

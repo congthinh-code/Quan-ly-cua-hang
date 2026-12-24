@@ -106,6 +106,20 @@ main.container {
     background: var(--accent-dark);
 }
 
+.button.danger {
+    border-color: var(--danger);
+    background: var(--danger);
+}
+
+.button.danger:hover {
+    background: #862020;
+}
+
+.danger-link,
+.danger-link:hover {
+    color: var(--danger);
+}
+
 .link-button {
     padding: 0;
     border: 0;

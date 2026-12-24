@@ -29,6 +29,8 @@
         <div class="actions" sec:authorize="hasRole('ADMIN')">
             <a class="button"
                th:href="@{/admin/products/{id}/edit(id=${product.id})}">Sửa</a>
+            <a class="danger-link"
+               th:href="@{/admin/products/{id}/delete(id=${product.id})}">Xóa</a>
         </div>
     </main>
 </body>

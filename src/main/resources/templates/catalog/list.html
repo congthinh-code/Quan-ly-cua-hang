@@ -6,6 +6,9 @@
     <header th:replace="~{fragments/layout :: header}"></header>
 
     <main class="container">
+        <p class="notice" role="status"
+           th:if="${message}" th:text="${message}">Đã xóa</p>
+
         <div class="title-row">
             <h1>Sản phẩm</h1>
             <a class="button" sec:authorize="hasRole('ADMIN')"

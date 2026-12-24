@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.packagedfoodstore.common.ConflictException;
 import com.packagedfoodstore.common.InvalidInputException;
 import com.packagedfoodstore.product.ProductService;
 
@@ -73,6 +74,36 @@ public class ProductAdminController {
         } catch (InvalidInputException exception) {
             return showError(model, response, id, form, exception);
         }
+    }
+
+    // Trang hỏi lại trước khi xóa, chỉ mở trang thì chưa xóa gì
+    @GetMapping("/{id}/delete")
+    public String confirmDelete(@PathVariable("id") String id, Model model) {
+
+        model.addAttribute("product", ProductView.of(productService.getById(id)));
+
+        return "admin/product-delete";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String delete(
+            @PathVariable("id") String id,
+            Model model,
+            HttpServletResponse response,
+            RedirectAttributes redirect) {
+
+        try {
+            productService.deleteProduct(id);
+        } catch (ConflictException exception) {
+            response.setStatus(HttpStatus.CONFLICT.value());
+            model.addAttribute("error", exception.getMessage());
+
+            return confirmDelete(id, model);
+        }
+
+        redirect.addFlashAttribute("message", "Đã xóa sản phẩm.");
+
+        return "redirect:/catalog";
     }
 
     // productId là null khi thêm sản phẩm mới
