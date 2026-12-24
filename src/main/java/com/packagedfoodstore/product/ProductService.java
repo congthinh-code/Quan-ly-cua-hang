@@ -78,6 +78,15 @@ public class ProductService {
             Product.ProductIdentifier.of(id.trim())
         );
     }
+    
+    // Lấy sản phẩm theo ID, báo lỗi 404 nếu không có
+    public Product getById(String id) {
+        return findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "Không tìm thấy sản phẩm với ID: " + id
+            ));
+    }
+
 
     // Cập nhật sản phẩm
     public Product updateProduct(
@@ -86,10 +95,7 @@ public class ProductService {
             BigDecimal price,
             Collection<String> categories) {
 
-        Product product = findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                "Không tìm thấy sản phẩm với ID: " + id
-            ));
+        Product product = getById(id);
 
         // Kiểm tra toàn bộ dữ liệu trước khi thay đổi sản phẩm
         String validName = validateName(name);

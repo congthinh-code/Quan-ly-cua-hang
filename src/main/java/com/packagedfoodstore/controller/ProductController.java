@@ -4,8 +4,12 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import org.salespointframework.catalog.Product;
-import org.springframework.data.util.Streamable;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.packagedfoodstore.product.ProductService;
 
@@ -17,6 +21,22 @@ public class ProductController {
 
     public ProductController(ProductService productService) {
         this.productService = productService;
+    }
+
+    // API lấy danh sách sản phẩm
+    @GetMapping
+    public List<ProductResponse> getAllProducts() {
+
+        return productService.findAll()
+            .stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
+    // API xem chi tiết sản phẩm
+    @GetMapping("/{id}")
+    public ProductResponse getProduct(@PathVariable("id") String id) {
+        return toResponse(productService.getById(id));
     }
 
     // API tạo sản phẩm
@@ -44,16 +64,6 @@ public class ProductController {
             product.getPrice().getCurrency().getCurrencyCode(),
             product.getCategories().toList()
         );
-    }
-    
- // API lấy danh sách sản phẩm
-    @GetMapping
-    public List<ProductResponse> getAllProducts() {
-
-        return productService.findAll()
-            .stream()
-            .map(this::toResponse)
-            .toList();
     }
 
     public record CreateProductRequest(
