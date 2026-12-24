@@ -1,11 +1,15 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head(${product.name})}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
     <main class="container">
         <p><a th:href="@{/catalog}">Quay lại danh sách</a></p>
+
+        <p class="notice" role="status"
+           th:if="${message}" th:text="${message}">Đã lưu</p>
 
         <h1 th:text="${product.name}">Tên sản phẩm</h1>
 
@@ -21,6 +25,11 @@
         </ul>
 
         <p class="muted">Mã sản phẩm: <span th:text="${product.id}">id</span></p>
+
+        <div class="actions" sec:authorize="hasRole('ADMIN')">
+            <a class="button"
+               th:href="@{/admin/products/{id}/edit(id=${product.id})}">Sửa</a>
+        </div>
     </main>
 </body>
 </html>

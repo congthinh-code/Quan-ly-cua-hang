@@ -59,6 +59,9 @@ public class SecurityConfig {
                         // Thêm, sửa, xóa sản phẩm: chỉ ADMIN
                         .requestMatchers(productApi).hasRole("ADMIN")
 
+                        // Các trang quản lý: chỉ ADMIN
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
 
