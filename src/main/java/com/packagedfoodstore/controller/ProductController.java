@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.packagedfoodstore.product.ProductService;
@@ -23,11 +24,13 @@ public class ProductController {
         this.productService = productService;
     }
 
-    // API lấy danh sách sản phẩm
+    // API lấy danh sách, tìm theo tên và lọc theo danh mục
     @GetMapping
-    public List<ProductResponse> getAllProducts() {
+    public List<ProductResponse> getProducts(
+            @RequestParam(name = "name", required = false) String name,
+            @RequestParam(name = "category", required = false) String category) {
 
-        return productService.findAll()
+        return productService.search(name, category)
             .stream()
             .map(this::toResponse)
             .toList();

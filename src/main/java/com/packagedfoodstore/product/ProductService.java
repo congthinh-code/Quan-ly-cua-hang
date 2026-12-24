@@ -1,8 +1,10 @@
 package com.packagedfoodstore.product;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import javax.money.Monetary;
@@ -50,22 +52,21 @@ public class ProductService {
         return productRepository.findAll();
     }
 
-    // Tìm sản phẩm theo tên
-    public Streamable<Product> searchByName(String name) {
-        if (name == null || name.isBlank()) {
-            return productRepository.findAll();
-        }
+    // Tìm gần đúng theo tên và lọc theo danh mục.
+    // Điều kiện nào để trống thì được bỏ qua.
+    public List<Product> search(String name, String category) {
 
-        return productRepository.findByName(name.trim());
-    }
+        Streamable<Product> products =
+            category == null || category.isBlank()
+                ? findAll()
+                : productRepository.findByCategory(category.trim());
 
-    // Tìm sản phẩm theo danh mục
-    public Streamable<Product> findByCategory(String category) {
-        if (category == null || category.isBlank()) {
-            return productRepository.findAll();
-        }
+        String keyword = name == null ? "" : toSearchText(name);
 
-        return productRepository.findByCategory(category.trim());
+        return products.stream()
+            .filter(product ->
+                toSearchText(product.getName()).contains(keyword))
+            .toList();
     }
 
     // Tìm sản phẩm theo ID
@@ -78,7 +79,7 @@ public class ProductService {
             Product.ProductIdentifier.of(id.trim())
         );
     }
-    
+
     // Lấy sản phẩm theo ID, báo lỗi 404 nếu không có
     public Product getById(String id) {
         return findById(id)
@@ -86,7 +87,6 @@ public class ProductService {
                 "Không tìm thấy sản phẩm với ID: " + id
             ));
     }
-
 
     // Cập nhật sản phẩm
     public Product updateProduct(
@@ -111,6 +111,16 @@ public class ProductService {
         validCategories.forEach(product::addCategory);
 
         return productRepository.save(product);
+    }
+
+    // Bỏ dấu, chữ hoa và khoảng trắng thừa: "Bánh  Đậu" thành "banh dau"
+    private static String toSearchText(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replaceAll("\\p{M}", "")
+            .toLowerCase(Locale.ROOT)
+            .replace('đ', 'd')
+            .replaceAll("\\s+", " ")
+            .trim();
     }
 
     private static String validateName(String name) {

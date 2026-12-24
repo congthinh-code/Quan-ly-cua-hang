@@ -1,5 +1,8 @@
 package com.packagedfoodstore.controller;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -46,6 +49,34 @@ class ProductControllerTests {
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.detail")
                     .value("Không tìm thấy sản phẩm với ID: unknown-id"));
+    }
+
+    @Test
+    void searchesByNameAndCategory() throws Exception {
+        createProduct("Đậu phộng rang tỏi", "30000", "Đồ khô");
+        createProduct("Đậu phộng da cá", "28000", "Ăn vặt");
+
+        // Tìm không dấu vẫn ra kết quả có dấu
+        mockMvc.perform(get("/products").param("name", "dau PHONG"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[*].name", containsInAnyOrder(
+                    "Đậu phộng rang tỏi", "Đậu phộng da cá")));
+
+        mockMvc.perform(get("/products")
+                .param("name", "đậu phộng").param("category", "Đồ khô"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[*].name", contains("Đậu phộng rang tỏi")));
+
+        mockMvc.perform(get("/products").param("category", "Ăn vặt"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[*].name", contains("Đậu phộng da cá")));
+    }
+
+    @Test
+    void searchWithoutMatchReturnsEmptyList() throws Exception {
+        mockMvc.perform(get("/products").param("name", "khong-co-san-pham-nay"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(0)));
     }
 
     private String createProduct(
