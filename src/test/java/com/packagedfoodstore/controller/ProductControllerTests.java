@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -14,6 +15,9 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.salespointframework.inventory.UniqueInventory;
+import org.salespointframework.inventory.UniqueInventoryItem;
+import org.salespointframework.quantity.Quantity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -34,6 +38,10 @@ class ProductControllerTests {
 
     @Autowired
     private ProductService productService;
+
+    // Kho có sẵn của Salespoint, chỉ dùng để giả lập sản phẩm còn hàng
+    @Autowired
+    private UniqueInventory<UniqueInventoryItem> inventory;
 
     @Test
     void anyoneCanViewProductDetails() throws Exception {
@@ -118,6 +126,46 @@ class ProductControllerTests {
     void updatingUnknownProductReturns404() throws Exception {
         updateProduct("unknown-id", "{\"name\": \"Bánh\", \"price\": 1000}")
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void adminDeletesProduct() throws Exception {
+        var id = createProduct("Sữa hộp", "8000", "Đồ uống");
+
+        deleteProduct(id).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/products/{id}", id))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingUnknownProductReturns404() throws Exception {
+        deleteProduct("unknown-id").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void productWithStockCannotBeDeleted() throws Exception {
+        var id = createProduct("Bột mì", "20000", "Đồ khô");
+        var item = inventory.save(new UniqueInventoryItem(
+                productService.getById(id), Quantity.of(5)));
+
+        deleteProduct(id)
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.detail").value(
+                    "Không thể xóa sản phẩm vì vẫn còn dữ liệu tồn kho"));
+
+        // Sản phẩm và danh mục vẫn còn nguyên
+        mockMvc.perform(get("/products/{id}", id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.categories", contains("Đồ khô")));
+
+        inventory.delete(item);
+        deleteProduct(id).andExpect(status().isNoContent());
+    }
+
+    private ResultActions deleteProduct(String id) throws Exception {
+        return mockMvc.perform(delete("/products/{id}", id)
+                .with(user("admin").roles("ADMIN")).with(csrf()));
     }
 
     private ResultActions updateProduct(String id, String json)

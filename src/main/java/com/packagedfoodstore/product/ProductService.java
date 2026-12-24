@@ -14,9 +14,11 @@ import javax.money.MonetaryAmount;
 
 import org.javamoney.moneta.Money;
 import org.salespointframework.catalog.Product;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.util.Streamable;
 import org.springframework.stereotype.Service;
 
+import com.packagedfoodstore.common.ConflictException;
 import com.packagedfoodstore.common.InvalidInputException;
 import com.packagedfoodstore.common.ResourceNotFoundException;
 
@@ -113,6 +115,20 @@ public class ProductService {
         validCategories.forEach(product::addCategory);
 
         return productRepository.save(product);
+    }
+
+    // Xóa sản phẩm. Khóa ngoại trong database từ chối việc xóa
+    // khi sản phẩm còn tồn kho, kể cả khi có người vừa nhập kho.
+    public void deleteProduct(String id) {
+        Product product = getById(id);
+
+        try {
+            productRepository.delete(product);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException(
+                "Không thể xóa sản phẩm vì vẫn còn dữ liệu tồn kho",
+                exception);
+        }
     }
 
     // Bỏ dấu, chữ hoa và khoảng trắng thừa: "Bánh  Đậu" thành "banh dau"
