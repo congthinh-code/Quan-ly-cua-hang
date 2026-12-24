@@ -1,8 +1,12 @@
 package com.packagedfoodstore.product;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import javax.money.Monetary;
@@ -10,9 +14,11 @@ import javax.money.MonetaryAmount;
 
 import org.javamoney.moneta.Money;
 import org.salespointframework.catalog.Product;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.util.Streamable;
 import org.springframework.stereotype.Service;
 
+import com.packagedfoodstore.common.ConflictException;
 import com.packagedfoodstore.common.InvalidInputException;
 import com.packagedfoodstore.common.ResourceNotFoundException;
 
@@ -50,22 +56,21 @@ public class ProductService {
         return productRepository.findAll();
     }
 
-    // Tìm sản phẩm theo tên
-    public Streamable<Product> searchByName(String name) {
-        if (name == null || name.isBlank()) {
-            return productRepository.findAll();
-        }
+    // Tìm gần đúng theo tên và lọc theo danh mục.
+    // Điều kiện nào để trống thì được bỏ qua.
+    public List<Product> search(String name, String category) {
 
-        return productRepository.findByName(name.trim());
-    }
+        Streamable<Product> products =
+            category == null || category.isBlank()
+                ? findAll()
+                : productRepository.findByCategory(category.trim());
 
-    // Tìm sản phẩm theo danh mục
-    public Streamable<Product> findByCategory(String category) {
-        if (category == null || category.isBlank()) {
-            return productRepository.findAll();
-        }
+        String keyword = name == null ? "" : toSearchText(name);
 
-        return productRepository.findByCategory(category.trim());
+        return products.stream()
+            .filter(product ->
+                toSearchText(product.getName()).contains(keyword))
+            .toList();
     }
 
     // Tìm sản phẩm theo ID
@@ -79,6 +84,14 @@ public class ProductService {
         );
     }
 
+    // Lấy sản phẩm theo ID, báo lỗi 404 nếu không có
+    public Product getById(String id) {
+        return findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "Không tìm thấy sản phẩm với ID: " + id
+            ));
+    }
+
     // Cập nhật sản phẩm
     public Product updateProduct(
             String id,
@@ -86,10 +99,7 @@ public class ProductService {
             BigDecimal price,
             Collection<String> categories) {
 
-        Product product = findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                "Không tìm thấy sản phẩm với ID: " + id
-            ));
+        Product product = getById(id);
 
         // Kiểm tra toàn bộ dữ liệu trước khi thay đổi sản phẩm
         String validName = validateName(name);
@@ -105,6 +115,30 @@ public class ProductService {
         validCategories.forEach(product::addCategory);
 
         return productRepository.save(product);
+    }
+
+    // Xóa sản phẩm. Khóa ngoại trong database từ chối việc xóa
+    // khi sản phẩm còn tồn kho, kể cả khi có người vừa nhập kho.
+    public void deleteProduct(String id) {
+        Product product = getById(id);
+
+        try {
+            productRepository.delete(product);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException(
+                "Không thể xóa sản phẩm vì vẫn còn dữ liệu tồn kho",
+                exception);
+        }
+    }
+
+    // Bỏ dấu, chữ hoa và khoảng trắng thừa: "Bánh  Đậu" thành "banh dau"
+    private static String toSearchText(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replaceAll("\\p{M}", "")
+            .toLowerCase(Locale.ROOT)
+            .replace('đ', 'd')
+            .replaceAll("\\s+", " ")
+            .trim();
     }
 
     private static String validateName(String name) {
@@ -144,7 +178,8 @@ public class ProductService {
         return Money.of(price, Monetary.getCurrency("VND"));
     }
 
-    // Bỏ danh mục trống và danh mục trùng
+    // Bỏ danh mục trống và danh mục trùng.
+    // SQL Server coi "Đồ hộp" và "đồ hộp" là trùng, nên chỉ giữ tên đầu tiên.
     private static List<String> validateCategories(
             Collection<String> categories) {
 
@@ -152,11 +187,15 @@ public class ProductService {
             return List.of();
         }
 
-        List<String> cleaned = categories.stream()
+        Map<String, String> unique = new LinkedHashMap<>();
+
+        categories.stream()
             .filter(category -> category != null && !category.isBlank())
             .map(String::trim)
-            .distinct()
-            .toList();
+            .forEach(category -> unique.putIfAbsent(
+                category.toLowerCase(Locale.ROOT), category));
+
+        List<String> cleaned = List.copyOf(unique.values());
 
         if (cleaned.stream()
                 .anyMatch(category -> category.length() > MAX_CATEGORY_LENGTH)) {

@@ -35,6 +35,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
+    @ExceptionHandler
+    ProblemDetail handleConflict(ConflictException exception) {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, exception.getMessage());
+    }
+
     // Lỗi phân quyền do Spring Security xử lý, xem SecurityConfig
     @ExceptionHandler({
             AccessDeniedException.class,
