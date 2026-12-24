@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -9,19 +8,31 @@
 <body>
     <h1>Hệ thống quản lý cửa hàng thực phẩm đóng gói</h1>
 
-    <p>Đăng nhập thành công!</p>
+    <!-- Chưa đăng nhập -->
+    <div th:if="${username == null}">
+        <p>Bạn chưa đăng nhập.</p>
+        <a th:href="@{/login}">Đăng nhập</a>
+    </div>
+
+    <!-- Đã đăng nhập -->
+    <div th:if="${username != null}">
+        <p>
+            Xin chào,
+            <strong th:text="${username}">username</strong>
+        </p>
+
+        <p>
+            Vai trò:
+            <strong th:text="${#strings.listJoin(roles, ', ')}">role</strong>
+        </p>
+
+        <form th:action="@{/logout}" method="post">
+            <button type="submit">Đăng xuất</button>
+        </form>
+    </div>
 
     <p>
-        Xin chào,
-        <strong th:text="${username}">admin</strong>
+        <a th:href="@{/products}">Xem danh sách sản phẩm (API)</a>
     </p>
-
-    <p>Vai trò: <strong>ADMIN</strong></p>
-
-    <a href="/products">Xem danh sách sản phẩm (API)</a>
-
-    <form th:action="@{/logout}" method="post">
-        <button type="submit">Đăng xuất</button>
-    </form>
 </body>
 </html>
