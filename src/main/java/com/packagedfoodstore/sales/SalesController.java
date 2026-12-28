@@ -1,0 +1,420 @@
+
+package com.packagedfoodstore.sales;
+
+import java.security.Principal;
+
+import org.salespointframework.order.OrderCompletionFailure;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
+
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.packagedfoodstore.product.ProductService;
+
+@Controller
+@RequestMapping("/sales")
+public class SalesController {
+
+    private final ProductService productService;
+    private final SalesService salesService;
+
+    public SalesController(
+            ProductService productService,
+            SalesService salesService) {
+
+        this.productService = productService;
+        this.salesService = salesService;
+    }
+
+    // Trang bán hàng, tìm kiếm và lọc sản phẩm
+    @GetMapping
+    public String index(
+            @RequestParam(name = "name", defaultValue = "")
+            String name,
+
+            @RequestParam(name = "category", defaultValue = "")
+            String category,
+
+            Model model) {
+
+        // Tìm kiếm và lọc sản phẩm
+        model.addAttribute(
+            "products",
+            productService.search(name, category)
+        );
+
+        // Lấy danh sách danh mục sản phẩm
+        model.addAttribute(
+            "categories",
+            productService.findAllCategories()
+        );
+
+        // Giữ lại tên sản phẩm đang tìm kiếm
+        model.addAttribute(
+            "searchName",
+            name
+        );
+
+        // Giữ lại danh mục đang được chọn
+        model.addAttribute(
+            "selectedCategory",
+            category
+        );
+
+        // Lấy danh sách sản phẩm trong giỏ hàng
+        model.addAttribute(
+            "cartItems",
+            salesService.getItems()
+        );
+
+        // Lấy tổng tiền giỏ hàng
+        model.addAttribute(
+            "cartTotal",
+            salesService.getCart().getPrice()
+        );
+
+        // Lấy tổng số lượng sản phẩm
+        model.addAttribute(
+            "cartCount",
+            salesService.getNumberOfItems()
+        );
+
+        return "sales/index";
+    }
+
+    // Thêm sản phẩm vào giỏ hàng
+    @PostMapping("/cart/add")
+    public String addItem(
+            @RequestParam String productId,
+            @RequestParam(defaultValue = "1") long quantity,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+
+            salesService.addItem(productId, quantity);
+
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Đã thêm sản phẩm vào giỏ hàng."
+            );
+
+        } catch (IllegalArgumentException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                ex.getMessage()
+            );
+        }
+
+        return "redirect:/sales";
+    }
+
+    // Xóa sản phẩm khỏi giỏ hàng
+    @PostMapping("/cart/remove")
+    public String removeItem(
+            @RequestParam String cartItemId) {
+
+        salesService.removeItem(cartItemId);
+
+        return "redirect:/sales";
+    }
+
+    // Xóa toàn bộ giỏ hàng
+    @PostMapping("/cart/clear")
+    public String clearCart() {
+
+        salesService.clearCart();
+
+        return "redirect:/sales";
+    }
+
+    // Tạo đơn hàng
+    @PostMapping("/checkout")
+    public String checkout(
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+
+        if (principal == null) {
+            return "redirect:/login";
+        }
+
+        try {
+
+            var order = salesService.createOrder(
+                principal.getName()
+            );
+
+            salesService.clearCart();
+
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Tạo đơn hàng thành công. Mã đơn hàng: "
+                    + order.getId()
+            );
+
+        } catch (RuntimeException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Không thể tạo đơn hàng: "
+                    + ex.getMessage()
+            );
+        }
+
+        return "redirect:/sales";
+    }
+
+    // Lịch sử đơn hàng
+    @GetMapping("/history")
+    public String history(
+            Principal principal,
+            Model model) {
+
+        if (principal == null) {
+            return "redirect:/login";
+        }
+
+        var orders = salesService.getOrderHistory(
+            principal.getName()
+        );
+
+        model.addAttribute("orders", orders);
+
+        model.addAttribute("orderCount", orders.size());
+
+        return "sales/history";
+    }
+
+    // Xem chi tiết đơn hàng
+    @GetMapping("/orders/{orderId}")
+    public String orderDetail(
+            @PathVariable String orderId,
+            Principal principal,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        if (principal == null) {
+            return "redirect:/login";
+        }
+
+        try {
+
+            var order = salesService.getOrderDetail(
+                orderId,
+                principal.getName()
+            );
+
+            model.addAttribute("order", order);
+
+            return "sales/detail";
+
+        } catch (IllegalArgumentException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Không tìm thấy đơn hàng hoặc "
+                    + "không có quyền truy cập."
+            );
+
+            return "redirect:/sales/history";
+        }
+    }
+
+    // Xác nhận thanh toán tiền mặt
+    @PostMapping("/orders/{orderId}/pay")
+    public String payOrder(
+            @PathVariable String orderId,
+            Principal principal,
+            jakarta.servlet.http.HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+
+        if (principal == null) {
+            return "redirect:/login";
+        }
+
+        // Chỉ ADMIN được xác nhận đã nhận tiền
+        if (!request.isUserInRole("ADMIN")) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Bạn không có quyền xác nhận thanh toán."
+            );
+
+            return "redirect:/sales/history";
+        }
+
+        try {
+
+            salesService.payOrder(
+                orderId,
+                principal.getName()
+            );
+
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Xác nhận thanh toán tiền mặt thành công."
+            );
+
+        } catch (IllegalArgumentException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Không tìm thấy đơn hàng hoặc "
+                    + "không có quyền truy cập."
+            );
+
+            return "redirect:/sales/history";
+
+        } catch (IllegalStateException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                ex.getMessage()
+            );
+
+        } catch (RuntimeException ex) {
+
+            org.slf4j.LoggerFactory
+                .getLogger(SalesController.class)
+                .error("Loi thanh toan don hang", ex);
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Thanh toán không thành công. "
+                    + "Vui lòng kiểm tra lại."
+            );
+        }
+
+        return "redirect:/sales/orders/" + orderId;
+    }
+
+    // Hoàn tất đơn hàng
+    @PostMapping("/orders/{orderId}/complete")
+    public String completeOrder(
+            @PathVariable String orderId,
+            Principal principal,
+            jakarta.servlet.http.HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+
+        // Kiểm tra đăng nhập
+        if (principal == null) {
+            return "redirect:/login";
+        }
+
+        // Kiểm tra quyền ADMIN
+        if (!request.isUserInRole("ADMIN")) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Bạn không có quyền hoàn tất đơn hàng."
+            );
+
+            return "redirect:/sales/history";
+        }
+
+        try {
+
+            // Gọi nghiệp vụ hoàn tất đơn hàng
+            salesService.completeOrder(
+                orderId,
+                principal.getName()
+            );
+
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Hoàn tất đơn hàng thành công."
+            );
+
+        } catch (OrderCompletionFailure ex) {
+
+            // Ghi log lỗi hoàn tất đơn hàng
+            org.slf4j.LoggerFactory
+                .getLogger(SalesController.class)
+                .error("Loi hoan tat don hang", ex);
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Không thể hoàn tất đơn hàng. "
+                    + "Vui lòng kiểm tra số lượng tồn kho."
+            );
+
+        } catch (IllegalArgumentException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Không tìm thấy đơn hàng hoặc "
+                    + "không có quyền truy cập."
+            );
+
+            return "redirect:/sales/history";
+
+        } catch (IllegalStateException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                ex.getMessage()
+            );
+
+        } catch (RuntimeException ex) {
+
+            org.slf4j.LoggerFactory
+                .getLogger(SalesController.class)
+                .error("Loi hoan tat don hang", ex);
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Hoàn tất đơn hàng thất bại. "
+                    + "Vui lòng kiểm tra lại."
+            );
+        }
+
+        return "redirect:/sales/orders/" + orderId;
+    }
+
+    // Cập nhật số lượng sản phẩm trong giỏ hàng
+    @PostMapping("/cart/update")
+    public String updateQuantity(
+            @RequestParam String cartItemId,
+            @RequestParam long quantity,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+
+            salesService.updateQuantity(
+                cartItemId,
+                quantity
+            );
+
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Cập nhật số lượng thành công."
+            );
+
+        } catch (IllegalArgumentException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                ex.getMessage()
+            );
+
+        } catch (RuntimeException ex) {
+
+            org.slf4j.LoggerFactory
+                .getLogger(SalesController.class)
+                .error("Loi cap nhat so luong gio hang", ex);
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Không thể cập nhật số lượng sản phẩm."
+            );
+        }
+
+        return "redirect:/sales";
+    }
+}
