@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/layout :: head('Danh sách lô hàng')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+
+    <div class="title-row">
+        <div>
+            <h1>Danh sách lô hàng</h1>
+            <p class="muted">Quản lý số lượng và hạn sử dụng của từng lô.</p>
+        </div>
+
+        <div class="actions">
+            <a class="button" th:href="@{/inventory/import}">
+                + Nhập kho
+            </a>
+            <a class="button" th:href="@{/inventory}">
+                Tổng quan kho
+            </a>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Sản phẩm</th>
+                    <th>Mã lô</th>
+                    <th>Ngày nhập</th>
+                    <th>Ngày sản xuất</th>
+                    <th>Hạn sử dụng</th>
+                    <th>SL nhập</th>
+                    <th>SL còn</th>
+                    <th>Tình trạng</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr th:each="batch : ${batches}">
+                    <td th:text="${batch.id}">1</td>
+
+                    <td th:text="${batch.productName}">
+                        Tên sản phẩm
+                    </td>
+
+                    <td th:text="${batch.batchCode}">
+                        LOT-001
+                    </td>
+
+                    <td th:text="${#temporals.format(batch.importDate, 'dd/MM/yyyy')}">
+                        24/12/2026
+                    </td>
+
+                    <td th:text="${#temporals.format(batch.manufactureDate, 'dd/MM/yyyy')}">
+                        20/12/2026
+                    </td>
+
+                    <td th:text="${#temporals.format(batch.expiryDate, 'dd/MM/yyyy')}">
+                        20/06/2027
+                    </td>
+
+                    <td class="number" th:text="${batch.importedQuantity}">
+                        100
+                    </td>
+
+                    <td class="number" th:text="${batch.remainingQuantity}">
+                        70
+                    </td>
+
+                    <td>
+                        <span class="status-expired"
+                              th:if="${batch.remainingQuantity > 0 and batch.expiryDate.isBefore(T(java.time.LocalDate).now())}">
+                            Đã hết hạn
+                        </span>
+
+                        <span class="status-warning"
+                              th:if="${batch.remainingQuantity > 0 and !batch.expiryDate.isBefore(T(java.time.LocalDate).now()) and !batch.expiryDate.isAfter(T(java.time.LocalDate).now().plusDays(30))}">
+                            Sắp hết hạn
+                        </span>
+
+                        <span class="status-normal"
+                              th:if="${batch.remainingQuantity > 0 and batch.expiryDate.isAfter(T(java.time.LocalDate).now().plusDays(30))}">
+                            Còn hạn
+                        </span>
+
+                        <span class="status-empty"
+                              th:if="${batch.remainingQuantity == 0}">
+                            Đã hết hàng
+                        </span>
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(batches)}">
+                    <td colspan="9" class="empty">
+                        Chưa có lô hàng nào trong kho.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</main>
+
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/layout :: head('Lịch sử xuất kho')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+
+    <div class="title-row">
+        <div>
+            <h1>Lịch sử xuất kho</h1>
+            <p class="muted">Theo dõi các phiếu xuất kho đã được ghi nhận.</p>
+        </div>
+
+        <div class="actions">
+            <a class="button" th:href="@{/inventory/issue}">
+                + Xuất kho
+            </a>
+
+            <a class="button button-secondary"
+               th:href="@{/inventory}">
+                Tổng quan kho
+            </a>
+        </div>
+    </div>
+
+    <div th:if="${message}" class="notice"
+         th:text="${message}">
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Ngày xuất</th>
+                    <th>Loại xuất</th>
+                    <th>Ghi chú</th>
+                    <th>Chi tiết lô hàng</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="issue : ${issues}">
+                    <td th:text="${issue.issueCode}">PX-001</td>
+
+                    <td th:text="${#temporals.format(issue.issueDate, 'dd/MM/yyyy HH:mm')}">
+                        24/12/2026
+                    </td>
+
+                    <td th:text="${issue.issueType}">MANUAL</td>
+
+                    <td th:text="${issue.note != null and !issue.note.isBlank() ? issue.note : 'Không có'}">
+                        Ghi chú
+                    </td>
+
+                    <td>
+                        <table class="nested-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã lô</th>
+                                    <th>Hạn sử dụng</th>
+                                    <th>Số lượng xuất</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr th:each="detail : ${issue.details}">
+                                    <td th:text="${detail.batchCode}">
+                                        LOT-001
+                                    </td>
+
+                                    <td th:text="${#temporals.format(detail.expiryDate, 'dd/MM/yyyy')}">
+                                        20/06/2027
+                                    </td>
+
+                                    <td th:text="${detail.quantity}">
+                                        30
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(issues)}">
+                    <td colspan="5" class="empty">
+                        Chưa có phiếu xuất kho nào.
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+
+    </div>
+
+</main>
+
+</body>
+</html>

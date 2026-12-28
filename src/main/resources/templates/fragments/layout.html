@@ -17,8 +17,13 @@
             <a class="brand" th:href="@{/}">Packaged Food Store</a>
 
             <nav>
-                <a th:href="@{/catalog}">Sản phẩm</a>
-            </nav>
+    <a th:href="@{/catalog}">Sản phẩm</a>
+
+    <a sec:authorize="hasRole('ADMIN')"
+       th:href="@{/inventory}">
+        Quản lý kho
+    </a>
+</nav>
 
             <div class="account">
                 <a sec:authorize="!isAuthenticated()" th:href="@{/login}">Đăng nhập</a>

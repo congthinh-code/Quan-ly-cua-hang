@@ -268,3 +268,119 @@ th {
     color: var(--danger);
     background: #fbf0f0;
 }
+/* Inventory dashboard */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+}
+
+.stat-card {
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.stat-card p {
+    margin: 0 0 12px;
+}
+
+.stat-card h2 {
+    margin: 0;
+    font-size: 28px;
+}
+
+.inventory-actions {
+    margin-top: 32px;
+}
+
+.inventory-actions h2 {
+    margin-bottom: 16px;
+}
+/* Inventory batch status */
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 20px;
+}
+
+.status-expired,
+.status-warning,
+.status-normal,
+.status-empty {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-expired {
+    color: #b42318;
+    background: #fee4e2;
+}
+
+.status-warning {
+    color: #b54708;
+    background: #fef0c7;
+}
+
+.status-normal {
+    color: #027a48;
+    background: #d1fadf;
+}
+
+.status-empty {
+    color: #475467;
+    background: #eaecf0;
+}
+/* Inventory forms */
+.form-card {
+    max-width: 650px;
+    margin: 24px auto;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.form-card label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 600;
+}
+
+.form-card input,
+.form-card select,
+.form-card textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.button-secondary {
+    background: #667085;
+    color: white;
+    text-decoration: none;
+}
+
+.button-secondary:hover {
+    background: #475467;
+}
+/* Inventory issue history */
+.nested-table {
+    width: 100%;
+    margin: 0;
+    border: 1px solid var(--line);
+    font-size: 13px;
+}
+
+.nested-table th,
+.nested-table td {
+    padding: 7px 10px;
+}
+
+.nested-table th {
+    background: #f2f4f7;
+}
