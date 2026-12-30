@@ -6,6 +6,8 @@ import com.packagedfoodstore.inventory.dto.StockIssueResponse;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -141,7 +143,7 @@ public class BatchService {
             .sum();
     }
 
-    // Xuất kho theo FEFO và lưu lịch sử xuất kho
+    // Xuất kho theo FEFO và lưu lịch sử xuất kho thủ công
     public StockIssue issueStock(
             String productId,
             long quantity,
@@ -226,6 +228,168 @@ public class BatchService {
         stockIssueDetailRepository.saveAll(details);
 
         // Lưu số lượng còn lại của từng lô
+        batchRepository.saveAll(updatedBatches);
+
+        return stockIssue;
+    }
+
+    // Xuất kho tự động khi hoàn tất đơn hàng bán
+    public StockIssue issueOrderStock(
+            String orderId,
+            Map<String, Long> requestedQuantities) {
+
+        if (orderId == null || orderId.isBlank()) {
+            throw new InvalidInputException(
+                "Mã đơn hàng không được để trống");
+        }
+
+        String validOrderId = orderId.trim();
+
+        if (validOrderId.length() > 100) {
+            throw new InvalidInputException(
+                "Mã đơn hàng không được dài quá 100 ký tự");
+        }
+
+        if (requestedQuantities == null
+                || requestedQuantities.isEmpty()) {
+            throw new InvalidInputException(
+                "Đơn hàng không có sản phẩm để xuất kho");
+        }
+
+        // Không cho phép xuất kho trùng đơn hàng
+        if (stockIssueRepository.existsByOrderId(validOrderId)) {
+            throw new InvalidInputException(
+                "Đơn hàng đã được xuất kho: " + validOrderId);
+        }
+
+        // Chuẩn hóa ID và gộp số lượng sản phẩm trùng nhau
+        Map<String, Long> quantities = new TreeMap<>();
+
+        for (Map.Entry<String, Long> entry
+                : requestedQuantities.entrySet()) {
+
+            String productId = entry.getKey();
+            Long quantity = entry.getValue();
+
+            if (productId == null || productId.isBlank()) {
+                throw new InvalidInputException(
+                    "ID sản phẩm không được để trống");
+            }
+
+            if (quantity == null || quantity <= 0) {
+                throw new InvalidInputException(
+                    "Số lượng xuất phải lớn hơn 0");
+            }
+
+            String validProductId = productId.trim();
+
+            quantities.merge(
+                validProductId,
+                quantity,
+                Math::addExact
+            );
+        }
+
+        LocalDate today = LocalDate.now();
+
+        // Bước 1: Kiểm tra và khóa toàn bộ lô hàng trước khi xuất
+        Map<String, List<Batch>> batchesByProduct =
+            new TreeMap<>();
+
+        for (Map.Entry<String, Long> entry
+                : quantities.entrySet()) {
+
+            String productId = entry.getKey();
+            long requiredQuantity = entry.getValue();
+
+            productService.getById(productId);
+
+            List<Batch> availableBatches =
+                batchRepository.findAvailableBatchesForUpdate(
+                    productId, 0, today);
+
+            long totalAvailable = 0;
+
+            for (Batch batch : availableBatches) {
+                totalAvailable = Math.addExact(
+                    totalAvailable,
+                    batch.getRemainingQuantity()
+                );
+            }
+
+            if (totalAvailable < requiredQuantity) {
+                throw new InvalidInputException(
+                    "Không đủ hàng trong kho cho sản phẩm "
+                        + productId
+                        + ". Còn " + totalAvailable
+                        + ", yêu cầu " + requiredQuantity);
+            }
+
+            batchesByProduct.put(
+                productId,
+                availableBatches
+            );
+        }
+
+        // Bước 2: Tạo một phiếu xuất cho toàn bộ đơn hàng
+        String issueCode = "PX-" +
+            UUID.randomUUID().toString()
+                .substring(0, 8).toUpperCase();
+
+        StockIssue stockIssue = new StockIssue(
+            issueCode,
+            "ORDER",
+            "Xuất kho tự động cho đơn hàng " + validOrderId,
+            validOrderId
+        );
+
+        stockIssue = stockIssueRepository.save(stockIssue);
+
+        // Bước 3: Phân bổ hàng theo FEFO
+        List<StockIssueDetail> details = new ArrayList<>();
+        List<Batch> updatedBatches = new ArrayList<>();
+
+        for (Map.Entry<String, Long> entry
+                : quantities.entrySet()) {
+
+            long remaining = entry.getValue();
+
+            List<Batch> availableBatches =
+                batchesByProduct.get(entry.getKey());
+
+            for (Batch batch : availableBatches) {
+
+                if (remaining == 0) {
+                    break;
+                }
+
+                long issueQuantity = Math.min(
+                    remaining,
+                    batch.getRemainingQuantity()
+                );
+
+                batch.decreaseRemainingQuantity(issueQuantity);
+
+                details.add(new StockIssueDetail(
+                    stockIssue,
+                    batch,
+                    issueQuantity
+                ));
+
+                updatedBatches.add(batch);
+
+                remaining -= issueQuantity;
+            }
+
+            if (remaining > 0) {
+                throw new IllegalStateException(
+                    "Không thể phân bổ đủ hàng cho sản phẩm "
+                        + entry.getKey());
+            }
+        }
+
+        // Bước 4: Lưu chi tiết và cập nhật tồn kho
+        stockIssueDetailRepository.saveAll(details);
         batchRepository.saveAll(updatedBatches);
 
         return stockIssue;
