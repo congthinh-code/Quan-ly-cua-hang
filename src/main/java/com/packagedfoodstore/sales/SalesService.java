@@ -1,8 +1,9 @@
-
 package com.packagedfoodstore.sales;
 
 import java.util.List;
 import java.util.Comparator;
+import java.util.Map;
+import java.util.TreeMap;
 
 import javax.money.MonetaryAmount;
 
@@ -20,12 +21,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.packagedfoodstore.product.ProductService;
+import com.packagedfoodstore.inventory.BatchService;
 
 @Service
 public class SalesService {
 
     private final Cart cart;
     private final ProductService productService;
+    private final BatchService batchService;
     private final OrderManagement<Order> orderManagement;
     private final UserAccountManagement userAccountManagement;
     private final SalesMoneyFormatter moneyFormatter;
@@ -33,12 +36,14 @@ public class SalesService {
     public SalesService(
             Cart cart,
             ProductService productService,
+            BatchService batchService,
             OrderManagement<Order> orderManagement,
             UserAccountManagement userAccountManagement,
             SalesMoneyFormatter moneyFormatter) {
 
         this.cart = cart;
         this.productService = productService;
+        this.batchService = batchService;
         this.orderManagement = orderManagement;
         this.userAccountManagement = userAccountManagement;
         this.moneyFormatter = moneyFormatter;
@@ -331,7 +336,7 @@ public class SalesService {
         }
     }
 
-    // Hoàn tất đơn hàng bằng Salespoint
+    // Hoàn tất đơn hàng và tự động xuất kho theo FEFO
     @Transactional
     public void completeOrder(
             String orderId,
@@ -354,8 +359,40 @@ public class SalesService {
                 "Chỉ được hoàn tất đơn hàng đã thanh toán.");
         }
 
-        // Sử dụng API có sẵn của Salespoint
-        // Framework sẽ kiểm tra và cập nhật tồn kho
+        // Gom số lượng sản phẩm trong đơn hàng
+        Map<String, Long> requestedQuantities =
+            new TreeMap<>();
+
+        for (var line : order.getOrderLines()) {
+
+            String productId =
+                line.getProductIdentifier().toString();
+
+            long quantity = line.getQuantity()
+                .getAmount()
+                .longValueExact();
+
+            if (quantity <= 0) {
+
+                throw new IllegalStateException(
+                    "Số lượng sản phẩm trong đơn hàng không hợp lệ.");
+            }
+
+            requestedQuantities.merge(
+                productId,
+                quantity,
+                Math::addExact
+            );
+        }
+
+        // Xuất kho tự động theo FEFO
+        // Tạo một phiếu xuất ORDER cho toàn bộ đơn hàng
+        batchService.issueOrderStock(
+            order.getId().toString(),
+            requestedQuantities
+        );
+
+        // Hoàn tất đơn hàng bằng Salespoint
         orderManagement.completeOrder(order);
     }
 

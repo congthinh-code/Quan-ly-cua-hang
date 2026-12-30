@@ -206,16 +206,38 @@
                                name="productId"
                                th:value="${product.id}">
 
-                        <input type="number"
-                               name="quantity"
-                               value="1"
-                               min="1"
-                               required
-                               style="width:70px;">
+                       <div style="display:flex;
+            align-items:center;
+            gap:12px;
+            white-space:nowrap;">
 
-                        <button type="submit">
-                            Thêm vào giỏ
-                        </button>
+    <input type="number"
+           name="quantity"
+           value="1"
+           min="1"
+           required
+           style="width:55px;
+                  height:34px;
+                  padding:4px 6px;
+                  box-sizing:border-box;
+                  border:1px solid #ccc;
+                  border-radius:5px;
+                  font-size:14px;">
+
+    <button type="submit"
+            style="height:34px;
+                   padding:0 14px;
+                   margin-left:4px;
+                   background-color:#2563eb;
+                   color:white;
+                   border:none;
+                   border-radius:5px;
+                   cursor:pointer;
+                   font-size:14px;">
+        Thêm vào giỏ
+    </button>
+
+</div>
 
                     </form>
 

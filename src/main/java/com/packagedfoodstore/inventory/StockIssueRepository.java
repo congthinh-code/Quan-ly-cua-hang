@@ -12,5 +12,9 @@ public interface StockIssueRepository
 
     boolean existsByIssueCode(String issueCode);
 
+    Optional<StockIssue> findByOrderId(String orderId);
+
+    boolean existsByOrderId(String orderId);
+
     List<StockIssue> findAllByOrderByIssueDateDesc();
 }

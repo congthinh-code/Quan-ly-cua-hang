@@ -29,14 +29,29 @@ public class StockIssue {
     @Column(name = "note", length = 500, columnDefinition = "NVARCHAR(500)")
     private String note;
 
+    // Mã đơn hàng liên kết, NULL đối với phiếu xuất thủ công
+    @Column(name = "order_id", length = 100)
+    private String orderId;
+
     protected StockIssue() {
-        // Constructor dành cho JPA
     }
 
+    // Constructor dành cho phiếu xuất thủ công
     public StockIssue(String issueCode, String issueType, String note) {
+        this(issueCode, issueType, note, null);
+    }
+
+    // Constructor dành cho phiếu xuất theo đơn hàng
+    public StockIssue(
+            String issueCode,
+            String issueType,
+            String note,
+            String orderId) {
+
         this.issueCode = issueCode;
         this.issueType = issueType;
         this.note = note;
+        this.orderId = orderId;
         this.issueDate = LocalDateTime.now();
     }
 
@@ -58,5 +73,9 @@ public class StockIssue {
 
     public String getNote() {
         return note;
+    }
+
+    public String getOrderId() {
+        return orderId;
     }
 }
