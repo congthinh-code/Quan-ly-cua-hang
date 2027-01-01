@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/layout :: head('Tổng quan kho')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+
+    <div class="title-row">
+        <div>
+            <h1>Tổng quan kho</h1>
+            <p class="muted">Theo dõi tình trạng hàng hóa và hạn sử dụng.</p>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <p class="muted">Tổng số lô hàng</p>
+            <h2 th:text="${totalBatches}">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p class="muted">Tổng tồn kho</p>
+            <h2 th:text="${totalRemaining}">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p class="muted">Số lượng còn hạn</p>
+            <h2 th:text="${sellableQuantity}">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p class="muted">Lô sắp hết hạn (30 ngày)</p>
+            <h2 th:text="${expiringBatches}">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p class="muted">Lô đã hết hạn còn tồn</p>
+            <h2 th:text="${expiredBatches}">0</h2>
+        </div>
+
+    </div>
+
+    <section class="inventory-actions">
+        <h2>Chức năng kho</h2>
+
+        <div class="actions">
+            <a class="button" th:href="@{/inventory/batches}">
+                Danh sách lô hàng
+            </a>
+
+            <a class="button" th:href="@{/inventory/import}">
+                Nhập kho
+            </a>
+
+            <a class="button" th:href="@{/inventory/issue}">
+                Xuất kho
+            </a>
+
+            <a class="button" th:href="@{/inventory/issue-history}">
+                Lịch sử xuất kho
+            </a>
+        </div>
+    </section>
+
+</main>
+
+</body>
+</html>
