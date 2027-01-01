@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.packagedfoodstore.product.ProductSaleInfo;
 import com.packagedfoodstore.product.ProductService;
 
 @RestController
@@ -28,7 +29,7 @@ public class ProductController {
         this.productService = productService;
     }
 
-    // API lấy danh sách, tìm theo tên và lọc theo danh mục
+    // API lấy danh sách, tìm theo tên hoặc mã và lọc theo danh mục
     @GetMapping
     public List<ProductResponse> getProducts(
             @RequestParam(name = "name", required = false) String name,
@@ -52,9 +53,12 @@ public class ProductController {
             @RequestBody ProductRequest request) {
 
         Product product = productService.createProduct(
+            request.code(),
             request.name(),
             request.price(),
-            request.categories()
+            request.categories(),
+            null,
+            null
         );
 
         return toResponse(product);
@@ -86,18 +90,24 @@ public class ProductController {
     // Chuyển Product Salespoint thành response
     private ProductResponse toResponse(Product product) {
 
+        String id = product.getId().toString();
+
         return new ProductResponse(
-            product.getId().toString(),
+            id,
+            productService.findSaleInfo(id)
+                .map(ProductSaleInfo::getCode).orElse(null),
             product.getName(),
             product.getPrice().getNumber()
                 .numberValueExact(BigDecimal.class),
             product.getPrice().getCurrency().getCurrencyCode(),
-            product.getCategories().toList()
+            product.getCategories().toList(),
+            productService.isActive(id)
         );
     }
 
-    // Dùng chung cho tạo và cập nhật
+    // Dùng chung cho tạo và cập nhật. Mã chỉ dùng khi tạo, có thể bỏ trống
     public record ProductRequest(
+        String code,
         String name,
         BigDecimal price,
         List<String> categories
@@ -105,9 +115,11 @@ public class ProductController {
 
     public record ProductResponse(
         String id,
+        String code,
         String name,
         BigDecimal price,
         String currency,
-        List<String> categories
+        List<String> categories,
+        boolean active
     ) {}
 }

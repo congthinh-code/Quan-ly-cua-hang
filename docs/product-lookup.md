@@ -11,7 +11,10 @@ Module kho và bán hàng luôn đi qua `ProductService`, không gọi thẳng
 | `getById(id)` | Sản phẩm; báo `ResourceNotFoundException` (404) nếu không có |
 | `findById(id)` | `Optional<Product>`, dùng khi sản phẩm có thể đã bị xóa |
 | `findAll()` | Toàn bộ sản phẩm |
-| `search(name, category)` | Tìm theo tên (không phân biệt dấu, chữ hoa) và danh mục; để trống thì bỏ qua |
+| `search(nameOrCode, category)` | Tìm theo tên (không phân biệt dấu, chữ hoa) hoặc mã, và danh mục; để trống thì bỏ qua |
+| `searchForSale(nameOrCode, category)` | Như trên nhưng chỉ lấy sản phẩm đang bán |
+| `isActive(id)` | `false` khi sản phẩm đã ngừng kinh doanh |
+| `findCodes()` | Mã của mọi sản phẩm, tra theo ID |
 | `findAllCategories()` | Các danh mục đang có sản phẩm |
 
 Ví dụ:
@@ -21,13 +24,17 @@ Product product = productService.getById(productId);
 String id = product.getId().toString();
 ```
 
-Mã sản phẩm là chuỗi UUID. Lô hàng và đơn hàng lưu mã này để liên kết với
-sản phẩm.
+ID sản phẩm là chuỗi UUID. Lô hàng và đơn hàng lưu ID này để liên kết với
+sản phẩm. Mã ngắn như `SP001` dành cho người dùng, lưu cùng trạng thái trong
+bảng `product_sale_info`.
 
-## Khi sản phẩm bị xóa
+## Ngừng kinh doanh và xóa
 
-Xóa là cách ngừng kinh doanh một sản phẩm. Module nào đang dùng sản phẩm thì
-cài đặt `ProductDeletionGuard` để từ chối:
+`discontinue(id)` là cách ngừng kinh doanh: sản phẩm vẫn xem được, đơn cũ còn
+nguyên, nhưng không bán và không nhập thêm. `resume(id)` để bán lại.
+
+`deleteProduct(id)` chỉ dành cho sản phẩm tạo nhầm. Module nào đang dùng sản
+phẩm thì cài đặt `ProductDeletionGuard` để từ chối:
 
 ```java
 @Component
