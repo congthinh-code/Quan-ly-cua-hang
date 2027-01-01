@@ -46,6 +46,14 @@ class ErrorPageTests {
     }
 
     @Test
+    void serverErrorPageUsesSharedLayout() throws Exception {
+        mockMvc.perform(errorPage(500))
+            .andExpect(status().isInternalServerError())
+            .andExpect(view().name("error/500"))
+            .andExpect(content().string(containsString("Hệ thống gặp lỗi")));
+    }
+
+    @Test
     void deniedWebPageDoesNotReturnApiJson() throws Exception {
         // Nội dung rỗng nghĩa là để máy chủ hiện trang error/403
         mockMvc.perform(get("/admin/products/new")

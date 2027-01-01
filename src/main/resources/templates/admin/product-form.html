@@ -28,12 +28,34 @@
             </label>
 
             <label>
+                Đơn vị bán
+                <input type="text" name="saleUnit" maxlength="30"
+                       list="sale-units" placeholder="Ví dụ: Hộp"
+                       th:value="${form.saleUnit}">
+            </label>
+            <datalist id="sale-units">
+                <option value="Hộp"></option>
+                <option value="Gói"></option>
+                <option value="Lon"></option>
+                <option value="Chai"></option>
+                <option value="Thùng"></option>
+            </datalist>
+
+            <label>
+                Quy cách đóng gói
+                <input type="text" name="packaging" maxlength="100"
+                       placeholder="Ví dụ: 12 gói x 25 g"
+                       th:value="${form.packaging}">
+            </label>
+
+            <label>
                 Danh mục
                 <textarea name="categories" rows="4"
                           aria-describedby="categories-hint"
                           th:text="${form.categories}"></textarea>
             </label>
-            <p class="hint" id="categories-hint">Mỗi dòng một danh mục. Có thể để trống.</p>
+            <p class="hint" id="categories-hint">Mỗi dòng một danh mục. Có thể để trống.
+                Danh mục chính của cửa hàng: Bánh kẹo, Đồ hộp, Thực phẩm khô.</p>
 
             <div class="actions">
                 <button class="button" type="submit">Lưu</button>

@@ -19,6 +19,13 @@ public class HomeController {
         return "PackagedFoodStore is running!";
     }
 
+    // Trang đăng nhập
+    @GetMapping("/login")
+    public String login() {
+        return "login";
+    }
+
+    // Trang chủ
     // currentUser rỗng khi người dùng chưa đăng nhập
     @GetMapping("/")
     public String home(
@@ -27,11 +34,15 @@ public class HomeController {
 
         currentUser.ifPresent(account -> {
             model.addAttribute("username", account.getUsername());
-            model.addAttribute("roles", account.getRoles()
-                .map(Role::getName)
-                .stream()
-                .sorted()
-                .toList());
+
+            model.addAttribute(
+                "roles",
+                account.getRoles()
+                    .map(Role::getName)
+                    .stream()
+                    .sorted()
+                    .toList()
+            );
         });
 
         return "home";

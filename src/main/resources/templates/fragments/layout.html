@@ -16,8 +16,11 @@
         <div class="container site-header-inner">
             <a class="brand" th:href="@{/}">Packaged Food Store</a>
 
-            <nav>
+            <nav class="site-nav">
                 <a th:href="@{/catalog}">Sản phẩm</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/sales}">Bán hàng</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/sales/history}">Đơn hàng</a>
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/inventory}">Quản lý kho</a>
             </nav>
 
             <div class="account">

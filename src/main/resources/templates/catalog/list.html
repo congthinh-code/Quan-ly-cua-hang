@@ -48,6 +48,7 @@
                 <tr>
                     <th>Tên sản phẩm</th>
                     <th>Danh mục</th>
+                    <th>Đơn vị bán</th>
                     <th class="number">Giá</th>
                 </tr>
             </thead>
@@ -58,6 +59,7 @@
                            th:text="${product.name}">Tên sản phẩm</a>
                     </td>
                     <td th:text="${#strings.listJoin(product.categories, ', ')}">Danh mục</td>
+                    <td th:text="${product.saleUnit}">Hộp</td>
                     <td class="number"
                         th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
                 </tr>
