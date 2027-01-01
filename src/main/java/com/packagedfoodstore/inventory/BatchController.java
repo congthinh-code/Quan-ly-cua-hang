@@ -15,6 +15,7 @@ import com.packagedfoodstore.inventory.dto.BatchImportRequest;
 import com.packagedfoodstore.inventory.dto.StockIssueRequest;
 import com.packagedfoodstore.inventory.dto.StockIssueResponse;
 
+/** REST API của kho: nhập lô hàng, xuất kho và tra cứu phiếu xuất. */
 @RestController
 @RequestMapping("/inventory")
 public class BatchController {
@@ -25,7 +26,7 @@ public class BatchController {
         this.batchService = batchService;
     }
 
-    // Nhập một lô hàng mới
+    /** Nhập một lô hàng mới. */
     @PostMapping("/batches")
     @ResponseStatus(HttpStatus.CREATED)
     public Batch importBatch(
@@ -41,7 +42,7 @@ public class BatchController {
         );
     }
 
-    // Xem danh sách lô hàng theo sản phẩm
+    /** Xem danh sách lô hàng theo sản phẩm. */
     @GetMapping("/batches/product/{productId}")
     public List<Batch> findBatchesByProduct(
             @PathVariable String productId) {
@@ -49,13 +50,13 @@ public class BatchController {
         return batchService.findByProduct(productId);
     }
 
-    // Xem chi tiết một lô hàng
+    /** Xem chi tiết một lô hàng. */
     @GetMapping("/batches/{id}")
     public Batch getBatchById(@PathVariable Long id) {
         return batchService.getBatchById(id);
     }
 
-    // Xem tổng số lượng còn lại của sản phẩm
+    /** Xem tổng số lượng còn lại của sản phẩm. */
     @GetMapping("/batches/product/{productId}/total")
     public long getTotalRemainingQuantity(
             @PathVariable String productId) {
@@ -63,7 +64,7 @@ public class BatchController {
         return batchService.getTotalRemainingQuantity(productId);
     }
 
-    // Xuất kho thủ công theo FEFO
+    /** Xuất kho thủ công theo FEFO. */
     @PostMapping("/issues")
     @ResponseStatus(HttpStatus.CREATED)
     public StockIssueResponse issueStock(
@@ -78,13 +79,13 @@ public class BatchController {
         return batchService.getStockIssueById(stockIssue.getId());
     }
 
-    // Xem danh sách phiếu xuất kho
+    /** Xem danh sách phiếu xuất kho. */
     @GetMapping("/issues")
     public List<StockIssueResponse> findAllStockIssues() {
         return batchService.findAllStockIssues();
     }
 
-    // Xem chi tiết phiếu xuất kho
+    /** Xem chi tiết phiếu xuất kho. */
     @GetMapping("/issues/{id}")
     public StockIssueResponse getStockIssueById(
             @PathVariable Long id) {

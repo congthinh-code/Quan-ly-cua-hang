@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+/** Một dòng của phiếu xuất: lấy bao nhiêu hàng từ lô nào. */
 @Entity
 @Table(name = "stock_issue_details")
 public class StockIssueDetail {
@@ -33,6 +34,13 @@ public class StockIssueDetail {
         // Constructor dành cho JPA
     }
 
+    /**
+     * Tạo một dòng xuất kho.
+     *
+     * @param stockIssue phiếu xuất
+     * @param batch lô hàng bị trừ
+     * @param quantity số lượng lấy từ lô, lớn hơn 0
+     */
     public StockIssueDetail(
             StockIssue stockIssue,
             Batch batch,

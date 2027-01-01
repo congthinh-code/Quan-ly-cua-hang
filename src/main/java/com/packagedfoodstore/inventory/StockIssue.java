@@ -9,6 +9,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * Phiếu xuất kho.
+ *
+ * <p>Loại phiếu: {@code MANUAL} xuất thủ công, {@code ORDER} xuất cho đơn hàng,
+ * {@code DISPOSAL} xuất hủy hàng hết hạn.
+ */
 @Entity
 @Table(name = "stock_issues")
 public class StockIssue {
@@ -36,12 +42,12 @@ public class StockIssue {
     protected StockIssue() {
     }
 
-    // Constructor dành cho phiếu xuất thủ công
+    /** Constructor dành cho phiếu xuất thủ công. */
     public StockIssue(String issueCode, String issueType, String note) {
         this(issueCode, issueType, note, null);
     }
 
-    // Constructor dành cho phiếu xuất theo đơn hàng
+    /** Constructor dành cho phiếu xuất theo đơn hàng. */
     public StockIssue(
             String issueCode,
             String issueType,
