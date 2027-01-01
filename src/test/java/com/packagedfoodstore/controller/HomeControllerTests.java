@@ -76,6 +76,21 @@ class HomeControllerTests {
             .andExpect(content().string(not(containsString("ADMIN"))));
     }
 
+    @Test
+    void menuMatchesRole() throws Exception {
+        mockMvc.perform(get("/"))
+            .andExpect(content().string(not(containsString("href=\"/sales\""))))
+            .andExpect(content().string(not(containsString("href=\"/inventory\""))));
+
+        mockMvc.perform(get("/").with(account(CUSTOMER)))
+            .andExpect(content().string(containsString("href=\"/sales\"")))
+            .andExpect(content().string(not(containsString("href=\"/inventory\""))));
+
+        mockMvc.perform(get("/").with(account(adminUsername)))
+            .andExpect(content().string(containsString("href=\"/sales\"")))
+            .andExpect(content().string(containsString("href=\"/inventory\"")));
+    }
+
     private RequestPostProcessor account(String username) {
         return user(userDetailsService.loadUserByUsername(username));
     }
