@@ -26,6 +26,9 @@
 
     <div class="form-card">
 
+        <div th:if="${errorMessage}" class="notice error" role="alert"
+             th:text="${errorMessage}"></div>
+
         <form th:action="@{/inventory/issue}"
               method="post"
               class="stacked">
@@ -38,7 +41,8 @@
 
                     <option th:each="product : ${products}"
                             th:value="${product.id}"
-                            th:text="${product.name}">
+                            th:selected="${product.id.toString() == form.productId}"
+                            th:text="|${product.name} (còn ${available.getOrDefault(product.id.toString(), 0L)})|">
                     </option>
                 </select>
             </div>
@@ -49,6 +53,7 @@
                 <input type="number"
                        id="quantity"
                        name="quantity"
+                       th:value="${form.quantity > 0 ? form.quantity : ''}"
                        min="1"
                        step="1"
                        placeholder="Nhập số lượng cần xuất"
@@ -62,6 +67,7 @@
                           name="note"
                           rows="3"
                           maxlength="500"
+                          th:text="${form.note}"
                           placeholder="Nhập lý do xuất kho (nếu có)"></textarea>
             </div>
 

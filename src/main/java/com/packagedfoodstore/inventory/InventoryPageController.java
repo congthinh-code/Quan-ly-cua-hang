@@ -6,15 +6,22 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.salespointframework.catalog.Product;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.packagedfoodstore.common.InvalidInputException;
+import com.packagedfoodstore.inventory.dto.BatchImportRequest;
+import com.packagedfoodstore.inventory.dto.StockIssueRequest;
 import com.packagedfoodstore.product.ProductService;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 @Controller
 @RequestMapping("/inventory")
@@ -75,8 +82,6 @@ public class InventoryPageController {
     @GetMapping("/batches")
     public String batches(Model model) {
 
-        List<Batch> batches = batchRepository.findAll();
-
         Map<String, String> productNames = productService.findAll()
             .stream()
             .collect(Collectors.toMap(
@@ -85,59 +90,99 @@ public class InventoryPageController {
                 (first, second) -> first
             ));
 
-        List<BatchRowView> rows = batches.stream()
-            .map(batch -> new BatchRowView(
-                batch.getId(),
-                batch.getProductId(),
-                productNames.getOrDefault(
-                    batch.getProductId(), "Sản phẩm không tồn tại"),
-                batch.getBatchCode(),
-                batch.getImportDate(),
-                batch.getManufactureDate(),
-                batch.getExpiryDate(),
-                batch.getImportedQuantity(),
-                batch.getRemainingQuantity()
-            ))
-            .toList();
-
-        model.addAttribute("batches", rows);
+        model.addAttribute("batches", batchRepository.findAll()
+            .stream()
+            .map(batch -> BatchRowView.of(
+                batch, productNames.get(batch.getProductId())))
+            .toList());
 
         return "inventory/batches";
+    }
+
+    // Chi tiết một lô và các lần xuất từ lô đó.
+    // Đường dẫn /batches/{id} đã được dùng cho API JSON.
+    @GetMapping("/batches/{id}/detail")
+    public String batchDetail(@PathVariable("id") Long id, Model model) {
+
+        Batch batch = batchService.getBatchById(id);
+
+        model.addAttribute("batch", BatchRowView.of(
+            batch,
+            productService.findById(batch.getProductId())
+                .map(Product::getName)
+                .orElse(null)));
+        model.addAttribute("issues", batchService.findIssuesOfBatch(id));
+
+        return "inventory/batch-detail";
+    }
+
+    // Xuất hủy số hàng còn lại của lô đã hết hạn
+    @PostMapping("/batches/{id}/dispose")
+    public String disposeBatch(
+            @PathVariable("id") Long id,
+            @RequestParam(name = "note", required = false) String note,
+            Model model,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+            batchService.disposeExpiredBatch(id, note);
+        } catch (InvalidInputException exception) {
+            showError(model, response, exception);
+
+            return batchDetail(id, model);
+        }
+
+        redirectAttributes.addAttribute("id", id);
+        redirectAttributes.addFlashAttribute(
+            "message", "Đã xuất hủy lô hàng hết hạn.");
+
+        return "redirect:/inventory/batches/{id}/detail";
     }
 
     // Form nhập kho
     @GetMapping("/import")
     public String importForm(Model model) {
 
-        model.addAttribute(
-            "products",
-            productService.findAll().stream().toList()
-        );
-
-        model.addAttribute("today", LocalDate.now());
-
-        return "inventory/import";
+        return showImportForm(model, new BatchImportRequest(
+            null, null, LocalDate.now(), null, null, 0));
     }
 
     // Xử lý nhập kho
     @PostMapping("/import")
     public String importBatch(
-            @RequestParam String productId,
-            @RequestParam String batchCode,
-            @RequestParam LocalDate importDate,
-            @RequestParam LocalDate manufactureDate,
-            @RequestParam LocalDate expiryDate,
-            @RequestParam long quantity,
+            @RequestParam(name = "productId", required = false)
+            String productId,
+            @RequestParam(name = "batchCode", required = false)
+            String batchCode,
+            @RequestParam(name = "importDate", required = false)
+            LocalDate importDate,
+            @RequestParam(name = "manufactureDate", required = false)
+            LocalDate manufactureDate,
+            @RequestParam(name = "expiryDate", required = false)
+            LocalDate expiryDate,
+            @RequestParam(name = "quantity", defaultValue = "0")
+            long quantity,
+            Model model,
+            HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
 
-        batchService.importBatch(
-            productId,
-            batchCode,
-            importDate,
-            manufactureDate,
-            expiryDate,
-            quantity
-        );
+        try {
+            batchService.importBatch(
+                productId,
+                batchCode,
+                importDate,
+                manufactureDate,
+                expiryDate,
+                quantity
+            );
+        } catch (InvalidInputException exception) {
+            showError(model, response, exception);
+
+            return showImportForm(model, new BatchImportRequest(
+                productId, batchCode, importDate,
+                manufactureDate, expiryDate, quantity));
+        }
 
         redirectAttributes.addFlashAttribute(
             "message", "Nhập kho thành công!");
@@ -149,23 +194,30 @@ public class InventoryPageController {
     @GetMapping("/issue")
     public String issueForm(Model model) {
 
-        model.addAttribute(
-            "products",
-            productService.findAll().stream().toList()
-        );
-
-        return "inventory/issue";
+        return showIssueForm(model, new StockIssueRequest(null, 0, null));
     }
 
     // Xử lý xuất kho theo FEFO
     @PostMapping("/issue")
     public String issueStock(
-            @RequestParam String productId,
-            @RequestParam long quantity,
-            @RequestParam(required = false) String note,
+            @RequestParam(name = "productId", required = false)
+            String productId,
+            @RequestParam(name = "quantity", defaultValue = "0")
+            long quantity,
+            @RequestParam(name = "note", required = false)
+            String note,
+            Model model,
+            HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
 
-        batchService.issueStock(productId, quantity, note);
+        try {
+            batchService.issueStock(productId, quantity, note);
+        } catch (InvalidInputException exception) {
+            showError(model, response, exception);
+
+            return showIssueForm(model,
+                new StockIssueRequest(productId, quantity, note));
+        }
 
         redirectAttributes.addFlashAttribute(
             "message", "Xuất kho thành công theo nguyên tắc FEFO!");
@@ -185,6 +237,32 @@ public class InventoryPageController {
         return "inventory/issues";
     }
 
+    private String showImportForm(Model model, BatchImportRequest form) {
+
+        model.addAttribute("products", productService.search(null, null));
+        model.addAttribute("form", form);
+
+        return "inventory/import";
+    }
+
+    private String showIssueForm(Model model, StockIssueRequest form) {
+
+        model.addAttribute("products", productService.search(null, null));
+        model.addAttribute("available", batchService.getAvailableQuantities());
+        model.addAttribute("form", form);
+
+        return "inventory/issue";
+    }
+
+    private static void showError(
+            Model model,
+            HttpServletResponse response,
+            InvalidInputException exception) {
+
+        response.setStatus(HttpStatus.BAD_REQUEST.value());
+        model.addAttribute("errorMessage", exception.getMessage());
+    }
+
     // Dữ liệu một dòng trong bảng lô hàng
     public record BatchRowView(
         Long id,
@@ -196,5 +274,28 @@ public class InventoryPageController {
         LocalDate expiryDate,
         long importedQuantity,
         long remainingQuantity
-    ) {}
+    ) {
+
+        // productName là null khi sản phẩm đã bị xóa
+        static BatchRowView of(Batch batch, String productName) {
+            return new BatchRowView(
+                batch.getId(),
+                batch.getProductId(),
+                productName == null
+                    ? "Sản phẩm đã ngừng kinh doanh" : productName,
+                batch.getBatchCode(),
+                batch.getImportDate(),
+                batch.getManufactureDate(),
+                batch.getExpiryDate(),
+                batch.getImportedQuantity(),
+                batch.getRemainingQuantity()
+            );
+        }
+
+        // Đã hết hạn mà vẫn còn hàng, cần xuất hủy
+        public boolean disposable() {
+            return remainingQuantity > 0
+                && expiryDate.isBefore(LocalDate.now());
+        }
+    }
 }

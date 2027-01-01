@@ -90,8 +90,7 @@ public class ProductService {
         return productRepository.findAll();
     }
 
-    // Tìm gần đúng theo tên và lọc theo danh mục.
-    // Điều kiện nào để trống thì được bỏ qua. Kết quả xếp theo tên.
+    // Tìm gần đúng theo tên và lọc theo danh mục
     public List<Product> search(String name, String category) {
 
         Streamable<Product> products =
@@ -146,7 +145,6 @@ public class ProductService {
 
         Product product = getById(id);
 
-        // Kiểm tra toàn bộ dữ liệu trước khi thay đổi sản phẩm
         String validName = validateName(name);
         MonetaryAmount validPrice = validatePrice(price);
         List<String> validCategories = validateCategories(categories);
@@ -154,7 +152,6 @@ public class ProductService {
         product.setName(validName);
         product.setPrice(validPrice);
 
-        // Thay thế danh mục cũ bằng danh mục mới
         product.getCategories().toList()
             .forEach(product::removeCategory);
         validCategories.forEach(product::addCategory);
@@ -211,12 +208,12 @@ public class ProductService {
         }
     }
 
-    // Thứ tự chữ cái tiếng Việt, ví dụ "Đ" đứng sau "D"
+    // Thứ tự chữ cái tiếng Việt
     private static Comparator<Object> vietnameseOrder() {
         return Collator.getInstance(Locale.of("vi", "VN"));
     }
 
-    // Bỏ dấu, chữ hoa và khoảng trắng thừa: "Bánh  Đậu" thành "banh dau"
+    // Bỏ dấu, chữ hoa và khoảng trắng thừa
     private static String toSearchText(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFD)
             .replaceAll("\\p{M}", "")
@@ -272,7 +269,6 @@ public class ProductService {
                 "Giá sản phẩm không được vượt quá 1.000.000.000 đồng");
         }
 
-        // Tiền Việt Nam không có phần lẻ
         if (price.stripTrailingZeros().scale() > 0) {
             throw new InvalidInputException(
                 "Giá sản phẩm phải là số nguyên");
@@ -281,8 +277,7 @@ public class ProductService {
         return Money.of(price, Monetary.getCurrency("VND"));
     }
 
-    // Bỏ danh mục trống và danh mục trùng.
-    // SQL Server coi "Đồ hộp" và "đồ hộp" là trùng, nên chỉ giữ tên đầu tiên.
+    // Bỏ danh mục trống và danh mục trùng
     private static List<String> validateCategories(
             Collection<String> categories) {
 

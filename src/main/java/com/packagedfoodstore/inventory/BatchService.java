@@ -1,14 +1,17 @@
 package com.packagedfoodstore.inventory;
 
+import com.packagedfoodstore.inventory.dto.BatchIssueResponse;
 import com.packagedfoodstore.inventory.dto.StockIssueDetailResponse;
 import com.packagedfoodstore.inventory.dto.StockIssueResponse;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,8 @@ import com.packagedfoodstore.product.ProductService;
 @Service
 @Transactional
 public class BatchService {
+
+    static final int MAX_NOTE_LENGTH = 500;
 
     private final BatchRepository batchRepository;
     private final ProductService productService;
@@ -143,6 +148,99 @@ public class BatchService {
             .sum();
     }
 
+    // Số lượng bán được của từng sản phẩm: còn hàng và chưa hết hạn.
+    // Sản phẩm không có trong kết quả nghĩa là đã hết hàng.
+    @Transactional(readOnly = true)
+    public Map<String, Long> getAvailableQuantities() {
+
+        return batchRepository
+            .findByRemainingQuantityGreaterThanAndExpiryDateGreaterThanEqual(
+                0, LocalDate.now())
+            .stream()
+            .collect(Collectors.groupingBy(
+                Batch::getProductId,
+                Collectors.summingLong(Batch::getRemainingQuantity)));
+    }
+
+    // Lấy số lượng bán được và khóa các lô của sản phẩm đến hết giao dịch,
+    // để module bán hàng kiểm tra tồn kho trước khi thu tiền.
+    public long lockAvailableQuantity(String productId) {
+
+        return batchRepository
+            .findAvailableBatchesForUpdate(productId, 0, LocalDate.now())
+            .stream()
+            .mapToLong(Batch::getRemainingQuantity)
+            .sum();
+    }
+
+    // Xuất hủy toàn bộ số hàng còn lại của một lô đã hết hạn
+    public StockIssue disposeExpiredBatch(Long id, String note) {
+
+        validateNote(note);
+        getBatchById(id);
+
+        Batch batch = batchRepository.findByIdForUpdate(id).orElseThrow();
+
+        if (!batch.getExpiryDate().isBefore(LocalDate.now())) {
+            throw new InvalidInputException(
+                "Chỉ được xuất hủy lô hàng đã hết hạn");
+        }
+
+        long quantity = batch.getRemainingQuantity();
+
+        if (quantity == 0) {
+            throw new InvalidInputException(
+                "Lô hàng không còn sản phẩm để xuất hủy");
+        }
+
+        StockIssue stockIssue = stockIssueRepository.save(new StockIssue(
+            newIssueCode(),
+            "DISPOSAL",
+            note == null || note.isBlank()
+                ? "Xuất hủy hàng hết hạn"
+                : note.trim()
+        ));
+
+        batch.decreaseRemainingQuantity(quantity);
+        batchRepository.save(batch);
+
+        stockIssueDetailRepository.save(
+            new StockIssueDetail(stockIssue, batch, quantity));
+
+        return stockIssue;
+    }
+
+    // Các lần xuất hàng từ một lô, mới nhất trước
+    @Transactional(readOnly = true)
+    public List<BatchIssueResponse> findIssuesOfBatch(Long batchId) {
+
+        return stockIssueDetailRepository.findByBatchId(batchId)
+            .stream()
+            .map(detail -> new BatchIssueResponse(
+                detail.getStockIssue().getIssueCode(),
+                detail.getStockIssue().getIssueDate(),
+                detail.getStockIssue().getIssueType(),
+                detail.getStockIssue().getNote(),
+                detail.getQuantity()
+            ))
+            .sorted(Comparator.comparing(BatchIssueResponse::issueDate)
+                .reversed())
+            .toList();
+    }
+
+    private static String newIssueCode() {
+        return "PX-" + UUID.randomUUID().toString()
+            .substring(0, 8).toUpperCase();
+    }
+
+    private static void validateNote(String note) {
+        if (note != null && note.length() > MAX_NOTE_LENGTH) {
+            throw new InvalidInputException(
+                "Ghi chú không được dài quá "
+                    + MAX_NOTE_LENGTH + " ký tự");
+        }
+    }
+
     // Xuất kho theo FEFO và lưu lịch sử xuất kho thủ công
     public StockIssue issueStock(
             String productId,
@@ -158,6 +256,8 @@ public class BatchService {
             throw new InvalidInputException(
                 "Số lượng xuất phải lớn hơn 0");
         }
+
+        validateNote(note);
 
         String validProductId = productId.trim();
 
@@ -182,9 +282,7 @@ public class BatchService {
         }
 
         // Tạo phiếu xuất thủ công
-        String issueCode = "PX-" +
-            UUID.randomUUID().toString()
-                .substring(0, 8).toUpperCase();
+        String issueCode = newIssueCode();
 
         StockIssue stockIssue = new StockIssue(
             issueCode,
@@ -302,7 +400,8 @@ public class BatchService {
             String productId = entry.getKey();
             long requiredQuantity = entry.getValue();
 
-            productService.getById(productId);
+            String productName =
+                productService.getById(productId).getName();
 
             List<Batch> availableBatches =
                 batchRepository.findAvailableBatchesForUpdate(
@@ -320,7 +419,7 @@ public class BatchService {
             if (totalAvailable < requiredQuantity) {
                 throw new InvalidInputException(
                     "Không đủ hàng trong kho cho sản phẩm "
-                        + productId
+                        + productName
                         + ". Còn " + totalAvailable
                         + ", yêu cầu " + requiredQuantity);
             }
@@ -332,9 +431,7 @@ public class BatchService {
         }
 
         // Bước 2: Tạo một phiếu xuất cho toàn bộ đơn hàng
-        String issueCode = "PX-" +
-            UUID.randomUUID().toString()
-                .substring(0, 8).toUpperCase();
+        String issueCode = newIssueCode();
 
         StockIssue stockIssue = new StockIssue(
             issueCode,
