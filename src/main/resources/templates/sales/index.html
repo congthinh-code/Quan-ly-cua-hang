@@ -57,14 +57,14 @@
         <div>
 
             <label for="searchName">
-                Tên sản phẩm
+                Tên hoặc mã sản phẩm
             </label>
 
             <input type="text"
                    id="searchName"
                    name="name"
                    th:value="${searchName}"
-                   placeholder="Nhập tên sản phẩm..."
+                   placeholder="Nhập tên hoặc mã..."
                    style="display:block;
                           padding:10px;
                           width:250px;
@@ -159,6 +159,7 @@
         <thead>
 
             <tr>
+                <th style="text-align:left;">Mã</th>
                 <th style="text-align:left;">Tên sản phẩm</th>
                 <th>Giá bán</th>
                 <th>Danh mục</th>
@@ -172,6 +173,9 @@
         <tbody>
 
             <tr th:each="product : ${products}">
+
+                <!-- Mã sản phẩm -->
+                <td th:text="${codes.get(product.id.toString())}"></td>
 
                 <!-- Tên sản phẩm -->
                 <td th:text="${product.name}"></td>
@@ -397,14 +401,11 @@
 
         </p>
 
-        <!-- Tạo đơn hàng -->
-        <form th:action="@{/sales/checkout}"
+        <!-- Bán hàng trong một bước -->
+        <form th:action="@{/sales/sell}"
               method="post"
-              onsubmit="return confirm('Bạn có chắc chắn muốn tạo đơn hàng này không?');">
-
-            <input type="hidden"
-                   th:name="${_csrf.parameterName}"
-                   th:value="${_csrf.token}">
+              style="margin-bottom:10px;"
+              onsubmit="return confirm('Bạn xác nhận đã nhận đủ tiền mặt?');">
 
             <button type="submit"
                     style="background:#198754;
@@ -414,7 +415,30 @@
                            border-radius:5px;
                            cursor:pointer;">
 
-                Tạo đơn hàng
+                Thu tiền mặt và hoàn tất bán hàng
+
+            </button>
+
+        </form>
+
+        <!-- Tạo đơn hàng chờ thanh toán -->
+        <form th:action="@{/sales/checkout}"
+              method="post"
+              onsubmit="return confirm('Bạn có chắc chắn muốn tạo đơn hàng này không?');">
+
+            <input type="hidden"
+                   th:name="${_csrf.parameterName}"
+                   th:value="${_csrf.token}">
+
+            <button type="submit"
+                    style="background:#6b7280;
+                           color:white;
+                           padding:10px 20px;
+                           border:none;
+                           border-radius:5px;
+                           cursor:pointer;">
+
+                Tạo đơn chờ thanh toán
 
             </button>
 

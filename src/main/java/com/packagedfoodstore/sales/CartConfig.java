@@ -4,6 +4,7 @@ import org.salespointframework.order.Cart;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.context.annotation.SessionScope;
+import org.springframework.web.util.HttpSessionMutexListener;
 
 @Configuration
 public class CartConfig {
@@ -12,5 +13,12 @@ public class CartConfig {
     @SessionScope
     public Cart cart() {
         return new Cart();
+    }
+
+    // Cho phép khóa theo phiên đăng nhập, để bấm bán hàng hai lần liên tiếp
+    // không tạo hai đơn từ cùng một giỏ
+    @Bean
+    public HttpSessionMutexListener sessionMutexListener() {
+        return new HttpSessionMutexListener();
     }
 }

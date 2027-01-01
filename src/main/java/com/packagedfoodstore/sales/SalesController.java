@@ -3,6 +3,7 @@ package com.packagedfoodstore.sales;
 
 import java.security.Principal;
 
+import org.salespointframework.order.Order;
 import org.salespointframework.order.OrderCompletionFailure;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.WebUtils;
 
 import com.packagedfoodstore.common.InvalidInputException;
 import com.packagedfoodstore.product.ProductService;
@@ -49,8 +51,11 @@ public class SalesController {
         // Tìm kiếm và lọc sản phẩm
         model.addAttribute(
             "products",
-            productService.search(name, category)
+            productService.searchForSale(name, category)
         );
+
+        // Mã sản phẩm, tra theo ID
+        model.addAttribute("codes", productService.findCodes());
 
         // Lấy danh sách danh mục sản phẩm
         model.addAttribute(
@@ -143,10 +148,45 @@ public class SalesController {
         return "redirect:/sales";
     }
 
-    // Tạo đơn hàng
+    // Bán hàng trong một bước: tạo đơn, thu tiền, trừ kho và hoàn tất
+    @PostMapping("/sell")
+    public String sell(
+            Principal principal,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+
+            Order order;
+
+            synchronized (WebUtils.getSessionMutex(request.getSession())) {
+                order = salesService.sell(principal.getName());
+                salesService.clearCart();
+            }
+
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Bán hàng thành công."
+            );
+
+            return "redirect:/sales/orders/" + order.getId();
+
+        } catch (RuntimeException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Không thể bán hàng: " + ex.getMessage()
+            );
+
+            return "redirect:/sales";
+        }
+    }
+
+    // Tạo đơn hàng chờ thanh toán
     @PostMapping("/checkout")
     public String checkout(
             Principal principal,
+            HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
 
         if (principal == null) {
@@ -155,11 +195,12 @@ public class SalesController {
 
         try {
 
-            var order = salesService.createOrder(
-                principal.getName()
-            );
+            Order order;
 
-            salesService.clearCart();
+            synchronized (WebUtils.getSessionMutex(request.getSession())) {
+                order = salesService.createOrder(principal.getName());
+                salesService.clearCart();
+            }
 
             redirectAttributes.addFlashAttribute(
                 "success",
@@ -249,17 +290,6 @@ public class SalesController {
 
         if (principal == null) {
             return "redirect:/login";
-        }
-
-        // Chỉ ADMIN được xác nhận đã nhận tiền
-        if (!isAdmin(request)) {
-
-            redirectAttributes.addFlashAttribute(
-                "error",
-                "Bạn không có quyền xác nhận thanh toán."
-            );
-
-            return "redirect:/sales/history";
         }
 
         try {
@@ -361,17 +391,6 @@ public class SalesController {
         // Kiểm tra đăng nhập
         if (principal == null) {
             return "redirect:/login";
-        }
-
-        // Kiểm tra quyền ADMIN
-        if (!isAdmin(request)) {
-
-            redirectAttributes.addFlashAttribute(
-                "error",
-                "Bạn không có quyền hoàn tất đơn hàng."
-            );
-
-            return "redirect:/sales/history";
         }
 
         try {

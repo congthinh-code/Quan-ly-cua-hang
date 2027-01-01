@@ -1,5 +1,6 @@
 package com.packagedfoodstore.sales;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Map;
@@ -16,9 +17,11 @@ import org.salespointframework.order.Order.OrderIdentifier;
 import org.salespointframework.order.OrderManagement;
 import org.salespointframework.order.OrderStatus;
 import org.salespointframework.payment.Cash;
+import org.salespointframework.useraccount.UserAccount;
 import org.salespointframework.useraccount.UserAccountManagement;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,14 @@ import com.packagedfoodstore.inventory.BatchService;
 
 import jakarta.persistence.EntityManager;
 
+/**
+ * Nghiệp vụ bán hàng: giỏ hàng, tạo đơn, thanh toán, hoàn tất và hủy đơn.
+ *
+ * <p>Giỏ hàng và vòng đời đơn dùng {@code Cart}, {@code Order} và
+ * {@code OrderManagement} của Salespoint. Lớp này bổ sung các kiểm tra của
+ * cửa hàng (giá, trạng thái kinh doanh, tồn kho theo lô) và gọi
+ * {@code BatchService} để xuất kho.
+ */
 @Service
 public class SalesService {
 
@@ -66,6 +77,11 @@ public class SalesService {
         }
 
         var product = productService.getById(productId);
+
+        if (!productService.isActive(productId)) {
+            throw new IllegalArgumentException(
+                "Sản phẩm đã ngừng kinh doanh: " + product.getName());
+        }
 
         cart.addOrUpdateItem(product, quantity);
     }
@@ -221,6 +237,91 @@ public class SalesService {
         });
     }
 
+    // So giỏ hàng với dữ liệu hiện tại của cửa hàng. Giỏ giữ bản sao sản phẩm
+    // từ lúc thêm vào, nên giá có thể đã cũ. Giỏ được sửa cho đúng, rồi báo để
+    // nhân viên xem lại thay vì tự ý bán với giá khác giá đang hiển thị.
+    private void refreshCart() {
+
+        List<String> changes = new ArrayList<>();
+
+        for (CartItem item : getItems()) {
+
+            var productId = item.getProduct().getId().toString();
+            var current = productService.findById(productId);
+
+            if (current.isEmpty() || !productService.isActive(productId)) {
+
+                cart.removeItem(item.getId());
+                changes.add(item.getProductName()
+                    + " đã ngừng kinh doanh và được bỏ khỏi giỏ hàng");
+                continue;
+            }
+
+            var oldPrice = item.getProduct().getPrice();
+            var newPrice = current.get().getPrice();
+
+            if (!oldPrice.isEqualTo(newPrice)) {
+
+                cart.removeItem(item.getId());
+                cart.addOrUpdateItem(current.get(), item.getQuantity());
+                changes.add("giá " + item.getProductName() + " đổi từ "
+                    + moneyFormatter.format(oldPrice) + " thành "
+                    + moneyFormatter.format(newPrice));
+            }
+        }
+
+        if (!changes.isEmpty()) {
+            throw new IllegalStateException(String.join("; ", changes)
+                + ". Vui lòng kiểm tra lại giỏ hàng.");
+        }
+    }
+
+    // Không thu tiền đơn chờ có sản phẩm vừa ngừng kinh doanh
+    private void requireActiveProducts(Order order) {
+
+        for (var line : order.getOrderLines()) {
+
+            if (!productService.isActive(
+                    line.getProductIdentifier().toString())) {
+
+                throw new IllegalStateException(
+                    "Sản phẩm đã ngừng kinh doanh: " + line.getProductName()
+                        + ". Vui lòng hủy đơn hàng này.");
+            }
+        }
+    }
+
+    // Tài khoản đang thao tác. Người vừa bị khóa không bán tiếp được,
+    // kể cả khi phiên đăng nhập cũ vẫn còn
+    private UserAccount requireAccount(String username) {
+
+        var account = userAccountManagement
+            .findByUsername(username)
+            .orElseThrow(() -> new IllegalStateException(
+                "Không tìm thấy tài khoản người dùng."));
+
+        if (!account.isEnabled()) {
+            throw new AccessDeniedException("Tài khoản đã bị khóa.");
+        }
+
+        return account;
+    }
+
+    // Bán hàng trong một bước: tạo đơn, thu tiền mặt mô phỏng, trừ kho và
+    // hoàn tất. Tất cả nằm trong một giao dịch, có lỗi thì hoàn tác toàn bộ
+    // nên không có đơn dở dang và kho không bị trừ.
+    @Transactional
+    public Order sell(String username) {
+
+        Order order = createOrder(username);
+
+        // createOrder đã kiểm tra và khóa các lô hàng của đơn này
+        pay(order);
+        complete(order);
+
+        return order;
+    }
+
     // Tạo đơn hàng bằng Salespoint
     @Transactional
     public Order createOrder(String username) {
@@ -230,10 +331,9 @@ public class SalesService {
                 "Giỏ hàng đang trống.");
         }
 
-        var userAccount = userAccountManagement
-            .findByUsername(username)
-            .orElseThrow(() -> new IllegalStateException(
-                "Không tìm thấy tài khoản người dùng."));
+        var userAccount = requireAccount(username);
+
+        refreshCart();
 
         Order order = new Order(
             userAccount.getId(),
@@ -276,10 +376,7 @@ public class SalesService {
             String username,
             boolean admin) {
 
-        var userAccount = userAccountManagement
-            .findByUsername(username)
-            .orElseThrow(() -> new IllegalStateException(
-                "Không tìm thấy tài khoản người dùng."));
+        var userAccount = requireAccount(username);
 
         Order order = orderManagement
             .get(OrderIdentifier.of(orderId))
@@ -311,10 +408,7 @@ public class SalesService {
             String username,
             boolean admin) {
 
-        var userAccount = userAccountManagement
-            .findByUsername(username)
-            .orElseThrow(() -> new IllegalStateException(
-                "Không tìm thấy tài khoản người dùng."));
+        var userAccount = requireAccount(username);
 
         var orders = admin
             ? orderManagement.findAll(Pageable.unpaged())
@@ -357,13 +451,16 @@ public class SalesService {
             boolean admin) {
 
         Order order = getAccessibleOrder(orderId, username, admin);
+        Map<String, String> codes = productService.findCodes();
 
         List<OrderLineDto> items = order.getOrderLines()
             .stream()
             .map(line -> new OrderLineDto(
 
-                // Mã sản phẩm
-                line.getProductIdentifier().toString(),
+                // Mã sản phẩm, dùng ID nếu sản phẩm cũ đã bị xóa
+                codes.getOrDefault(
+                    line.getProductIdentifier().toString(),
+                    line.getProductIdentifier().toString()),
 
                 // Tên sản phẩm
                 line.getProductName(),
@@ -429,11 +526,17 @@ public class SalesService {
         // Kiểm tra tồn kho trước khi nhận tiền
         if (order.isOpen()) {
 
+            requireActiveProducts(order);
             requireStock(order);
 
             // Đọc lại đơn sau khi khóa lô, phòng khi bấm thanh toán hai lần
             entityManager.refresh(order);
         }
+
+        pay(order);
+    }
+
+    private void pay(Order order) {
 
         // Chỉ thanh toán đơn hàng OPEN
         if (!order.isOpen()) {
@@ -491,6 +594,11 @@ public class SalesService {
 
         // Tìm đơn hàng và kiểm tra quyền sở hữu
         Order order = getAccessibleOrder(orderId, username, admin);
+
+        complete(order);
+    }
+
+    private void complete(Order order) {
 
         // Kiểm tra đơn hàng đã hoàn tất chưa
         if (order.isCompleted()) {

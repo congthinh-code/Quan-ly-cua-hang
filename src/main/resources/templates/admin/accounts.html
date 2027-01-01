@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tài khoản')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container">
+        <h1>Tài khoản</h1>
+
+        <p class="notice" role="status"
+           th:if="${message}" th:text="${message}">Đã lưu</p>
+        <p class="notice error" role="alert"
+           th:if="${error}" th:text="${error}">Lỗi</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Tên đăng nhập</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="account : ${accounts}">
+                    <td th:text="${account.username}">nhanvien</td>
+                    <td th:text="${account.staff} ? 'Nhân viên bán hàng'
+                        : (${account.roles.contains('ADMIN')} ? 'Quản lý cửa hàng'
+                        : ${#strings.listJoin(account.roles, ', ')})">Vai trò</td>
+                    <td>
+                        <span class="status-normal" th:if="${account.enabled}">Đang hoạt động</span>
+                        <span class="status-expired" th:unless="${account.enabled}">Đã khóa</span>
+                    </td>
+                    <td>
+                        <form method="post" th:if="${account.staff and account.enabled}"
+                              th:action="@{/admin/accounts/{name}/disable(name=${account.username})}">
+                            <button class="link-button" type="submit">Khóa</button>
+                        </form>
+                        <form method="post" th:if="${account.staff and !account.enabled}"
+                              th:action="@{/admin/accounts/{name}/enable(name=${account.username})}">
+                            <button class="link-button" type="submit">Mở khóa</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <section class="form-card">
+            <h2>Thêm nhân viên bán hàng</h2>
+            <form class="stacked" method="post" th:action="@{/admin/accounts}">
+                <label>
+                    Tên đăng nhập
+                    <input type="text" name="username" required
+                           minlength="3" maxlength="50" autocomplete="off"
+                           placeholder="Ví dụ: nhanvien1" th:value="${username}">
+                </label>
+                <label>
+                    Mật khẩu (ít nhất 6 ký tự)
+                    <input type="password" name="password" required
+                           minlength="6" maxlength="64" autocomplete="new-password">
+                </label>
+                <button class="button" type="submit">Tạo tài khoản</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
