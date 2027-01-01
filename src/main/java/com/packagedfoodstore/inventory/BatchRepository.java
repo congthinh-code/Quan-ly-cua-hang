@@ -2,6 +2,7 @@ package com.packagedfoodstore.inventory;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
 
@@ -17,6 +18,11 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
 
     // Tìm lô hàng theo mã lô
     List<Batch> findByBatchCode(String batchCode);
+
+    // Khóa một lô để không có giao dịch khác xuất cùng lúc
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Batch b WHERE b.id = :id")
+    Optional<Batch> findByIdForUpdate(@Param("id") Long id);
 
     // Kiểm tra mã lô đã tồn tại
     boolean existsByBatchCode(String batchCode);

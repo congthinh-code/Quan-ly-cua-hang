@@ -26,6 +26,10 @@
         </div>
     </div>
 
+    <div th:if="${message}" class="notice" role="status"
+         th:text="${message}">
+    </div>
+
     <div class="table-wrap">
         <table>
             <thead>
@@ -50,8 +54,9 @@
                         Tên sản phẩm
                     </td>
 
-                    <td th:text="${batch.batchCode}">
-                        LOT-001
+                    <td>
+                        <a th:href="@{/inventory/batches/{id}/detail(id=${batch.id})}"
+                           th:text="${batch.batchCode}">LOT-001</a>
                     </td>
 
                     <td th:text="${#temporals.format(batch.importDate, 'dd/MM/yyyy')}">
