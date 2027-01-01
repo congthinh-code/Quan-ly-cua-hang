@@ -20,6 +20,10 @@ import com.packagedfoodstore.common.InvalidInputException;
 import com.packagedfoodstore.common.ResourceNotFoundException;
 import com.packagedfoodstore.product.ProductService;
 
+/**
+ * Nghiệp vụ kho theo lô: nhập hàng, xuất theo FEFO (lô gần hết hạn xuất
+ * trước), xuất cho đơn hàng và xuất hủy lô hết hạn.
+ */
 @Service
 @Transactional
 public class BatchService {
@@ -104,7 +108,13 @@ public class BatchService {
                 "Không thể nhập lô hàng đã hết hạn");
         }
 
-        productService.getById(validProductId);
+        var product = productService.getById(validProductId);
+
+        if (!productService.isActive(validProductId)) {
+            throw new InvalidInputException(
+                "Không thể nhập hàng, sản phẩm đã ngừng kinh doanh: "
+                    + product.getName());
+        }
 
         if (batchRepository.existsByBatchCode(validBatchCode)) {
             throw new InvalidInputException(
