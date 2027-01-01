@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-// Chỉ áp dụng cho @RestController, không ảnh hưởng các trang Thymeleaf
+/** Chỉ áp dụng cho @RestController, không ảnh hưởng các trang Thymeleaf. */
 @RestControllerAdvice(annotations = RestController.class)
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -50,7 +50,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         throw exception;
     }
 
-    // Ghi chi tiết vào log, không gửi chi tiết cho người dùng
+    /** Ghi chi tiết vào log, không gửi chi tiết cho người dùng. */
     @ExceptionHandler
     ProblemDetail handleUnexpected(Exception exception) {
         LOG.error("Lỗi hệ thống khi xử lý API", exception);
@@ -60,7 +60,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 "Hệ thống gặp lỗi, vui lòng thử lại sau");
     }
 
-    // JSON sai cú pháp hoặc sai kiểu dữ liệu
+    /** JSON sai cú pháp hoặc sai kiểu dữ liệu. */
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException exception,
