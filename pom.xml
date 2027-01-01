@@ -81,11 +81,11 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Testing: in-memory database -->
+        <!-- H2: chế độ trình diễn (profile demo) và kiểm thử -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>test</scope>
+            <scope>runtime</scope>
         </dependency>
 
     </dependencies>
