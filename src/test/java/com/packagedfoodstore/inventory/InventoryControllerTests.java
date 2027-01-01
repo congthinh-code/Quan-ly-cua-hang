@@ -147,6 +147,17 @@ class InventoryControllerTests {
     }
 
     @Test
+    void importFormListsOnlyActiveProducts() throws Exception {
+        mockMvc.perform(get("/inventory/import").with(admin()))
+            .andExpect(content().string(containsString(productId)));
+
+        productService.discontinue(productId);
+
+        mockMvc.perform(get("/inventory/import").with(admin()))
+            .andExpect(content().string(not(containsString(productId))));
+    }
+
+    @Test
     void dashboardCountsBatches() throws Exception {
         addBatch(30, 5);
         addBatch(-1, 5);

@@ -232,6 +232,22 @@ class BatchServiceTests {
         assertThat(productService.findById(product)).isEmpty();
     }
 
+    @Test
+    void discontinuedProductCannotBeImportedButStockCanBeIssued() {
+        var product = createProduct();
+        var batch = addBatch(product, 10, 3);
+        productService.discontinue(product);
+
+        assertThatExceptionOfType(InvalidInputException.class)
+            .isThrownBy(() -> batchService.importBatch(product, newCode(),
+                    TODAY, TODAY.minusDays(1), TODAY.plusDays(30), 5))
+            .withMessageContaining("đã ngừng kinh doanh");
+
+        // Hàng còn lại vẫn xuất kho thủ công được
+        batchService.issueStock(product, 3, "Trả nhà cung cấp");
+        assertThat(remaining(batch)).isZero();
+    }
+
     private String createProduct() {
         return productService.createProduct(
                 "Sản phẩm kho " + newCode(), new BigDecimal("10000"), List.of())

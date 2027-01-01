@@ -239,7 +239,9 @@ public class InventoryPageController {
 
     private String showImportForm(Model model, BatchImportRequest form) {
 
-        model.addAttribute("products", productService.search(null, null));
+        // Không nhập thêm sản phẩm đã ngừng kinh doanh
+        model.addAttribute("products",
+            productService.searchForSale(null, null));
         model.addAttribute("form", form);
 
         return "inventory/import";
@@ -282,7 +284,7 @@ public class InventoryPageController {
                 batch.getId(),
                 batch.getProductId(),
                 productName == null
-                    ? "Sản phẩm đã ngừng kinh doanh" : productName,
+                    ? "Sản phẩm đã xóa" : productName,
                 batch.getBatchCode(),
                 batch.getImportDate(),
                 batch.getManufactureDate(),
