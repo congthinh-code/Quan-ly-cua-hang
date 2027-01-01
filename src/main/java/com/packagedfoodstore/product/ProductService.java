@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import javax.money.Monetary;
 import javax.money.MonetaryAmount;
@@ -26,6 +28,10 @@ import com.packagedfoodstore.common.ConflictException;
 import com.packagedfoodstore.common.InvalidInputException;
 import com.packagedfoodstore.common.ResourceNotFoundException;
 
+/**
+ * Nghiệp vụ sản phẩm: thêm, sửa, tìm kiếm, ngừng kinh doanh và xóa.
+ * Các module khác luôn lấy sản phẩm qua lớp này.
+ */
 @Service
 public class ProductService {
 
@@ -33,24 +39,39 @@ public class ProductService {
     static final int MAX_CATEGORY_LENGTH = 100;
     static final int MAX_UNIT_LENGTH = 30;
     static final int MAX_PACKAGING_LENGTH = 100;
+    static final int MAX_CODE_LENGTH = 20;
+    static final String CODE_PREFIX = "SP";
     static final BigDecimal MAX_PRICE = new BigDecimal("1000000000");
 
     private final ProductRepository productRepository;
     private final ObjectProvider<ProductDeletionGuard> deletionGuards;
     private final ProductPackagingRepository packagingRepository;
+    private final ProductSaleInfoRepository saleInfoRepository;
 
     public ProductService(
             ProductRepository productRepository,
             ObjectProvider<ProductDeletionGuard> deletionGuards,
-            ProductPackagingRepository packagingRepository) {
+            ProductPackagingRepository packagingRepository,
+            ProductSaleInfoRepository saleInfoRepository) {
 
         this.productRepository = productRepository;
         this.deletionGuards = deletionGuards;
         this.packagingRepository = packagingRepository;
+        this.saleInfoRepository = saleInfoRepository;
     }
 
-    // Tạo sản phẩm
+    // Tạo sản phẩm, mã được tự cấp
+    @Transactional
     public Product createProduct(
+            String name,
+            BigDecimal price,
+            Collection<String> categories) {
+
+        return createWithCode(null, name, price, categories);
+    }
+
+    private Product createWithCode(
+            String code,
             String name,
             BigDecimal price,
             Collection<String> categories) {
@@ -62,7 +83,10 @@ public class ProductService {
 
         validateCategories(categories).forEach(product::addCategory);
 
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        saveCode(saved.getId().toString(), code);
+
+        return saved;
     }
 
     // Tạo sản phẩm kèm đơn vị bán và quy cách, có thể để trống
@@ -74,7 +98,21 @@ public class ProductService {
             String saleUnit,
             String packaging) {
 
-        Product product = createProduct(name, price, categories);
+        return createProduct(
+            null, name, price, categories, saleUnit, packaging);
+    }
+
+    // Tạo sản phẩm với mã tự chọn. Để trống mã thì hệ thống tự cấp
+    @Transactional
+    public Product createProduct(
+            String code,
+            String name,
+            BigDecimal price,
+            Collection<String> categories,
+            String saleUnit,
+            String packaging) {
+
+        Product product = createWithCode(code, name, price, categories);
         savePackaging(product, saleUnit, packaging);
 
         return product;
@@ -85,24 +123,100 @@ public class ProductService {
         return packagingRepository.findById(productId);
     }
 
+    // Lấy mã và trạng thái kinh doanh của một sản phẩm
+    public Optional<ProductSaleInfo> findSaleInfo(String productId) {
+        return saleInfoRepository.findById(productId);
+    }
+
+    // Mã của mọi sản phẩm, tra theo ID
+    public Map<String, String> findCodes() {
+        return saleInfoRepository.findAll().stream()
+            .collect(Collectors.toMap(
+                ProductSaleInfo::getProductId, ProductSaleInfo::getCode));
+    }
+
+    // Sản phẩm chưa có thông tin trạng thái được coi là đang bán
+    public boolean isActive(String productId) {
+        return findSaleInfo(productId)
+            .map(info -> info.getStatus() == ProductStatus.ACTIVE)
+            .orElse(true);
+    }
+
+    // Ngừng kinh doanh. Sản phẩm và đơn hàng cũ vẫn được giữ nguyên
+    @Transactional
+    public void discontinue(String id) {
+        changeStatus(id, ProductStatus.DISCONTINUED);
+    }
+
+    // Bán lại sản phẩm đã ngừng kinh doanh
+    @Transactional
+    public void resume(String id) {
+        changeStatus(id, ProductStatus.ACTIVE);
+    }
+
+    private void changeStatus(String id, ProductStatus status) {
+        String productId = getById(id).getId().toString();
+
+        ProductSaleInfo info = findSaleInfo(productId)
+            .orElseGet(() -> new ProductSaleInfo(productId, nextCode()));
+
+        info.changeStatus(status);
+        saleInfoRepository.save(info);
+    }
+
+    // Cấp mã cho sản phẩm chưa có mã, theo thứ tự tên
+    @Transactional
+    public void assignMissingCodes() {
+        Map<String, String> codes = findCodes();
+
+        search(null, null).stream()
+            .map(product -> product.getId().toString())
+            .filter(id -> !codes.containsKey(id))
+            .forEach(id -> saveCode(id, null));
+    }
+
     // Lấy toàn bộ sản phẩm
     public Streamable<Product> findAll() {
         return productRepository.findAll();
     }
 
-    // Tìm gần đúng theo tên và lọc theo danh mục
-    public List<Product> search(String name, String category) {
+    // Tìm trong các sản phẩm đang bán, dùng cho bán hàng và nhập kho
+    public List<Product> searchForSale(String keyword, String category) {
+
+        Map<String, ProductSaleInfo> infos = saleInfos();
+
+        return search(keyword, category).stream()
+            .filter(product -> {
+                ProductSaleInfo info = infos.get(product.getId().toString());
+
+                return info == null
+                    || info.getStatus() == ProductStatus.ACTIVE;
+            })
+            .toList();
+    }
+
+    private Map<String, ProductSaleInfo> saleInfos() {
+        return saleInfoRepository.findAll().stream()
+            .collect(Collectors.toMap(
+                ProductSaleInfo::getProductId, Function.identity()));
+    }
+
+    // Tìm gần đúng theo tên hoặc mã và lọc theo danh mục
+    public List<Product> search(String nameOrCode, String category) {
 
         Streamable<Product> products =
             category == null || category.isBlank()
                 ? findAll()
                 : productRepository.findByCategory(category.trim());
 
-        String keyword = name == null ? "" : toSearchText(name);
+        String keyword = nameOrCode == null ? "" : toSearchText(nameOrCode);
+        Map<String, String> codes = findCodes();
 
         return products.stream()
             .filter(product ->
-                toSearchText(product.getName()).contains(keyword))
+                toSearchText(product.getName()).contains(keyword)
+                || toSearchText(codes.getOrDefault(
+                    product.getId().toString(), "")).contains(keyword))
             .sorted(Comparator.comparing(
                 Product::getName, vietnameseOrder()))
             .toList();
@@ -169,10 +283,87 @@ public class ProductService {
             String saleUnit,
             String packaging) {
 
+        return updateProduct(
+            id, null, name, price, categories, saleUnit, packaging);
+    }
+
+    // Cập nhật sản phẩm và mã. Để trống mã thì giữ mã cũ
+    @Transactional
+    public Product updateProduct(
+            String id,
+            String code,
+            String name,
+            BigDecimal price,
+            Collection<String> categories,
+            String saleUnit,
+            String packaging) {
+
         Product product = updateProduct(id, name, price, categories);
+        saveCode(product.getId().toString(), code);
         savePackaging(product, saleUnit, packaging);
 
         return product;
+    }
+
+    private void saveCode(String productId, String code) {
+
+        Optional<ProductSaleInfo> current = findSaleInfo(productId);
+        String newCode;
+
+        if (code == null || code.isBlank()) {
+            if (current.isPresent()) {
+                return;
+            }
+            newCode = nextCode();
+        } else {
+            newCode = validateCode(code);
+        }
+
+        saleInfoRepository.findByCode(newCode)
+            .filter(info -> !info.getProductId().equals(productId))
+            .ifPresent(info -> {
+                throw new InvalidInputException(
+                    "Mã sản phẩm đã tồn tại: " + newCode);
+            });
+
+        ProductSaleInfo info = current
+            .orElseGet(() -> new ProductSaleInfo(productId, newCode));
+        info.changeCode(newCode);
+
+        try {
+            saleInfoRepository.saveAndFlush(info);
+        } catch (DataIntegrityViolationException exception) {
+            // Hai người cùng lưu một mã, ràng buộc UNIQUE chặn người sau
+            throw new InvalidInputException(
+                "Mã sản phẩm đã tồn tại: " + newCode);
+        }
+    }
+
+    // Số lớn nhất đang dùng cộng một: SP001, SP002...
+    private String nextCode() {
+
+        long last = saleInfoRepository.findAll().stream()
+            .map(ProductSaleInfo::getCode)
+            .filter(code -> code.matches(CODE_PREFIX + "\\d{1,15}"))
+            .mapToLong(code ->
+                Long.parseLong(code.substring(CODE_PREFIX.length())))
+            .max()
+            .orElse(0);
+
+        return "%s%03d".formatted(CODE_PREFIX, last + 1);
+    }
+
+    private static String validateCode(String code) {
+        String cleaned = code.trim().toUpperCase(Locale.ROOT);
+
+        if (cleaned.length() > MAX_CODE_LENGTH
+                || !cleaned.matches("[A-Z0-9-]+")) {
+            throw new InvalidInputException(
+                "Mã sản phẩm chỉ gồm chữ không dấu, số, dấu gạch ngang "
+                    + "và dài tối đa " + MAX_CODE_LENGTH + " ký tự");
+        }
+
+        return cleaned;
     }
 
     private void savePackaging(
@@ -185,7 +376,8 @@ public class ProductService {
         ));
     }
 
-    // Xóa sản phẩm (ngừng kinh doanh). Hỏi các module khác trước khi xóa,
+    // Xóa hẳn sản phẩm tạo nhầm. Sản phẩm đã bán thì dùng discontinue.
+    // Hỏi các module khác trước khi xóa,
     // ví dụ kho từ chối khi sản phẩm vẫn còn hàng trong lô.
     // Khóa ngoại trong database vẫn bảo vệ dữ liệu kho của Salespoint.
     public void deleteProduct(String id) {
@@ -201,6 +393,7 @@ public class ProductService {
         try {
             productRepository.delete(product);
             packagingRepository.deleteById(product.getId().toString());
+            saleInfoRepository.deleteById(product.getId().toString());
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException(
                 "Không thể xóa sản phẩm vì vẫn còn dữ liệu tồn kho",

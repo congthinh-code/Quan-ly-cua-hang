@@ -42,7 +42,8 @@ public class ProductAdminController {
 
         try {
             Product product = productService.createProduct(
-                form.name(), form.parsedPrice(), form.parsedCategories(),
+                form.code(), form.name(),
+                form.parsedPrice(), form.parsedCategories(),
                 form.saleUnit(), form.packaging());
 
             return showSaved(redirect, product, "Đã thêm sản phẩm.");
@@ -69,13 +70,36 @@ public class ProductAdminController {
 
         try {
             Product product = productService.updateProduct(
-                id, form.name(), form.parsedPrice(), form.parsedCategories(),
+                id, form.code(), form.name(),
+                form.parsedPrice(), form.parsedCategories(),
                 form.saleUnit(), form.packaging());
 
             return showSaved(redirect, product, "Đã lưu thay đổi.");
         } catch (InvalidInputException exception) {
             return showError(model, response, id, form, exception);
         }
+    }
+
+    // Ngừng kinh doanh: sản phẩm không bán được nữa nhưng dữ liệu còn nguyên
+    @PostMapping("/{id}/discontinue")
+    public String discontinue(
+            @PathVariable("id") String id, RedirectAttributes redirect) {
+
+        productService.discontinue(id);
+
+        return showSaved(redirect, productService.getById(id),
+            "Đã ngừng kinh doanh sản phẩm.");
+    }
+
+    // Bán lại sản phẩm đã ngừng kinh doanh
+    @PostMapping("/{id}/resume")
+    public String resume(
+            @PathVariable("id") String id, RedirectAttributes redirect) {
+
+        productService.resume(id);
+
+        return showSaved(redirect, productService.getById(id),
+            "Đã bán lại sản phẩm.");
     }
 
     // Trang hỏi lại trước khi xóa, chỉ mở trang thì chưa xóa gì
@@ -109,9 +133,7 @@ public class ProductAdminController {
     }
 
     private ProductView view(String id) {
-        return ProductView.of(
-            productService.getById(id),
-            productService.findPackaging(id).orElse(null));
+        return ProductView.of(productService.getById(id), productService);
     }
 
     // productId là null khi thêm sản phẩm mới

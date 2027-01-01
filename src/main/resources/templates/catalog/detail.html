@@ -13,6 +13,10 @@
 
         <h1 th:text="${product.name}">Tên sản phẩm</h1>
 
+        <p th:unless="${product.active}">
+            <span class="status-empty">Ngừng kinh doanh</span>
+        </p>
+
         <p class="price"
            th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</p>
 
@@ -27,11 +31,20 @@
             </li>
         </ul>
 
-        <p class="muted">Mã sản phẩm: <span th:text="${product.id}">id</span></p>
+        <p class="muted" th:if="${product.code}">Mã sản phẩm:
+            <span th:text="${product.code}">SP001</span></p>
 
         <div class="actions" sec:authorize="hasRole('ADMIN')">
             <a class="button"
                th:href="@{/admin/products/{id}/edit(id=${product.id})}">Sửa</a>
+            <form method="post" th:if="${product.active}"
+                  th:action="@{/admin/products/{id}/discontinue(id=${product.id})}">
+                <button class="button button-secondary" type="submit">Ngừng kinh doanh</button>
+            </form>
+            <form method="post" th:unless="${product.active}"
+                  th:action="@{/admin/products/{id}/resume(id=${product.id})}">
+                <button class="button button-secondary" type="submit">Bán lại</button>
+            </form>
             <a class="danger-link"
                th:href="@{/admin/products/{id}/delete(id=${product.id})}">Xóa</a>
         </div>
