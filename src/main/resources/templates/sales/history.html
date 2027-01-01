@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="~{fragments/layout :: head('Lịch sử đơn hàng')}">
 </head>
@@ -48,6 +49,7 @@
             <tr>
                 <th>STT</th>
                 <th>Mã đơn hàng</th>
+                <th>Người đặt</th>
                 <th>Ngày tạo</th>
                 <th>Tổng tiền</th>
                 <th>Thanh toán</th>
@@ -64,6 +66,8 @@
                 <td th:text="${stat.count}"></td>
 
                 <td th:text="${order.id}"></td>
+
+                <td th:text="${order.customer}"></td>
 
                 <td th:text="${#temporals.format(
                     order.dateCreated,

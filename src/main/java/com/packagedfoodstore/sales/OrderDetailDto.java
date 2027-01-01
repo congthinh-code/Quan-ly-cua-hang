@@ -9,6 +9,9 @@ public record OrderDetailDto(
 
     String id,
 
+    // Tên đăng nhập của người đặt hàng
+    String customer,
+
     LocalDateTime dateCreated,
 
     String total,

@@ -15,7 +15,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.packagedfoodstore.common.InvalidInputException;
 import com.packagedfoodstore.product.ProductService;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
 @RequestMapping("/sales")
@@ -77,6 +80,12 @@ public class SalesController {
         model.addAttribute(
             "cartTotal",
             salesService.getCart().getPrice()
+        );
+
+        // Số lượng còn bán được của từng sản phẩm
+        model.addAttribute(
+            "stock",
+            salesService.getSellableQuantities()
         );
 
         // Lấy tổng số lượng sản phẩm
@@ -174,6 +183,7 @@ public class SalesController {
     @GetMapping("/history")
     public String history(
             Principal principal,
+            HttpServletRequest request,
             Model model) {
 
         if (principal == null) {
@@ -181,7 +191,8 @@ public class SalesController {
         }
 
         var orders = salesService.getOrderHistory(
-            principal.getName()
+            principal.getName(),
+            isAdmin(request)
         );
 
         model.addAttribute("orders", orders);
@@ -196,6 +207,7 @@ public class SalesController {
     public String orderDetail(
             @PathVariable String orderId,
             Principal principal,
+            HttpServletRequest request,
             Model model,
             RedirectAttributes redirectAttributes) {
 
@@ -207,7 +219,8 @@ public class SalesController {
 
             var order = salesService.getOrderDetail(
                 orderId,
-                principal.getName()
+                principal.getName(),
+                isAdmin(request)
             );
 
             model.addAttribute("order", order);
@@ -231,7 +244,7 @@ public class SalesController {
     public String payOrder(
             @PathVariable String orderId,
             Principal principal,
-            jakarta.servlet.http.HttpServletRequest request,
+            HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
 
         if (principal == null) {
@@ -239,7 +252,7 @@ public class SalesController {
         }
 
         // Chỉ ADMIN được xác nhận đã nhận tiền
-        if (!request.isUserInRole("ADMIN")) {
+        if (!isAdmin(request)) {
 
             redirectAttributes.addFlashAttribute(
                 "error",
@@ -253,7 +266,8 @@ public class SalesController {
 
             salesService.payOrder(
                 orderId,
-                principal.getName()
+                principal.getName(),
+                isAdmin(request)
             );
 
             redirectAttributes.addFlashAttribute(
@@ -271,7 +285,7 @@ public class SalesController {
 
             return "redirect:/sales/history";
 
-        } catch (IllegalStateException ex) {
+        } catch (IllegalStateException | InvalidInputException ex) {
 
             redirectAttributes.addFlashAttribute(
                 "error",
@@ -294,12 +308,54 @@ public class SalesController {
         return "redirect:/sales/orders/" + orderId;
     }
 
+    // Hủy đơn hàng chưa thanh toán: người đặt hoặc ADMIN
+    @PostMapping("/orders/{orderId}/cancel")
+    public String cancelOrder(
+            @PathVariable String orderId,
+            Principal principal,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+
+            salesService.cancelOrder(
+                orderId,
+                principal.getName(),
+                isAdmin(request)
+            );
+
+            redirectAttributes.addFlashAttribute(
+                "success",
+                "Đã hủy đơn hàng."
+            );
+
+        } catch (IllegalArgumentException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                "Không tìm thấy đơn hàng hoặc "
+                    + "không có quyền truy cập."
+            );
+
+            return "redirect:/sales/history";
+
+        } catch (IllegalStateException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                "error",
+                ex.getMessage()
+            );
+        }
+
+        return "redirect:/sales/orders/" + orderId;
+    }
+
     // Hoàn tất đơn hàng
     @PostMapping("/orders/{orderId}/complete")
     public String completeOrder(
             @PathVariable String orderId,
             Principal principal,
-            jakarta.servlet.http.HttpServletRequest request,
+            HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
 
         // Kiểm tra đăng nhập
@@ -308,7 +364,7 @@ public class SalesController {
         }
 
         // Kiểm tra quyền ADMIN
-        if (!request.isUserInRole("ADMIN")) {
+        if (!isAdmin(request)) {
 
             redirectAttributes.addFlashAttribute(
                 "error",
@@ -323,7 +379,8 @@ public class SalesController {
             // Gọi nghiệp vụ hoàn tất đơn hàng
             salesService.completeOrder(
                 orderId,
-                principal.getName()
+                principal.getName(),
+                isAdmin(request)
             );
 
             redirectAttributes.addFlashAttribute(
@@ -354,7 +411,7 @@ public class SalesController {
 
             return "redirect:/sales/history";
 
-        } catch (IllegalStateException ex) {
+        } catch (IllegalStateException | InvalidInputException ex) {
 
             redirectAttributes.addFlashAttribute(
                 "error",
@@ -416,5 +473,9 @@ public class SalesController {
         }
 
         return "redirect:/sales";
+    }
+
+    private static boolean isAdmin(HttpServletRequest request) {
+        return request.isUserInRole("ADMIN");
     }
 }

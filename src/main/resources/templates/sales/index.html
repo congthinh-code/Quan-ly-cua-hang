@@ -162,6 +162,7 @@
                 <th style="text-align:left;">Tên sản phẩm</th>
                 <th>Giá bán</th>
                 <th>Danh mục</th>
+                <th>Còn hàng</th>
                 <th>Chọn số lượng</th>
                 <th>Thao tác</th>
             </tr>
@@ -190,6 +191,11 @@
                           th:text="${#strings.listJoin(product.categories.toList(), ', ')}">
                     </span>
 
+                </td>
+
+                <!-- Số lượng còn bán được -->
+                <td th:with="left=${stock.getOrDefault(product.id.toString(), 0L)}"
+                    th:text="${left > 0 ? left : 'Hết hàng'}">
                 </td>
 
                 <td>
