@@ -54,7 +54,8 @@
                         24/12/2026
                     </td>
 
-                    <td th:text="${issue.issueType}">MANUAL</td>
+                    <td th:text="${issue.issueType == 'ORDER' ? 'Bán hàng'
+                            : (issue.issueType == 'DISPOSAL' ? 'Xuất hủy' : 'Thủ công')}">Thủ công</td>
 
                     <td th:text="${issue.note != null and !issue.note.isBlank() ? issue.note : 'Không có'}">
                         Ghi chú
