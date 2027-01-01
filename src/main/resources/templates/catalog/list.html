@@ -17,9 +17,9 @@
 
         <form class="search" th:action="@{/catalog}" method="get">
             <label>
-                Tên sản phẩm
+                Tên hoặc mã sản phẩm
                 <input type="search" name="name" th:value="${name}"
-                       placeholder="Ví dụ: banh quy">
+                       placeholder="Ví dụ: banh quy hoặc SP001">
             </label>
 
             <label>
@@ -46,6 +46,7 @@
         <table th:unless="${products.isEmpty()}">
             <thead>
                 <tr>
+                    <th>Mã</th>
                     <th>Tên sản phẩm</th>
                     <th>Danh mục</th>
                     <th>Đơn vị bán</th>
@@ -54,9 +55,12 @@
             </thead>
             <tbody>
                 <tr th:each="product : ${products}">
+                    <td th:text="${product.code}">SP001</td>
                     <td>
                         <a th:href="@{/catalog/{id}(id=${product.id})}"
                            th:text="${product.name}">Tên sản phẩm</a>
+                        <span class="status-empty"
+                              th:unless="${product.active}">Ngừng kinh doanh</span>
                     </td>
                     <td th:text="${#strings.listJoin(product.categories, ', ')}">Danh mục</td>
                     <td th:text="${product.saleUnit}">Hộp</td>

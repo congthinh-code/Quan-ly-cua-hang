@@ -16,6 +16,15 @@
                   ? @{/admin/products}
                   : @{/admin/products/{id}(id=${productId})}">
             <label>
+                Mã sản phẩm
+                <input type="text" name="code" maxlength="20"
+                       pattern="[A-Za-z0-9\-]+"
+                       title="Chữ không dấu, số và dấu gạch ngang"
+                       placeholder="Để trống để hệ thống tự cấp, ví dụ SP001"
+                       th:value="${form.code}">
+            </label>
+
+            <label>
                 Tên sản phẩm
                 <input type="text" name="name" maxlength="100" required
                        th:value="${form.name}">

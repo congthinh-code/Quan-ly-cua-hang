@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @ActiveProfiles("test")
 class SecurityConfigTests {
 
-    private static final String CUSTOMER = "security-test-customer";
+    private static final String STAFF = "security-test-staff";
 
     private static final String PRODUCT_JSON = """
             {"name": "Bánh quy bơ", "price": 15000, "categories": ["Bánh kẹo"]}
@@ -55,12 +55,12 @@ class SecurityConfigTests {
     private String adminPassword;
 
     @BeforeEach
-    void createCustomer() {
-        if (userAccountManagement.findByUsername(CUSTOMER).isEmpty()) {
+    void createStaff() {
+        if (userAccountManagement.findByUsername(STAFF).isEmpty()) {
             userAccountManagement.create(
-                    CUSTOMER,
+                    STAFF,
                     UnencryptedPassword.of("test-only"),
-                    Role.of("CUSTOMER"));
+                    Role.of("STAFF"));
         }
     }
 
@@ -74,20 +74,20 @@ class SecurityConfigTests {
     }
 
     @Test
-    void customerCannotCreateUpdateOrDeleteProduct() throws Exception {
+    void staffCannotCreateUpdateOrDeleteProduct() throws Exception {
         mockMvc.perform(post("/products")
-                .with(account(CUSTOMER)).with(csrf())
+                .with(account(STAFF)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(PRODUCT_JSON))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.status").value(403));
 
         mockMvc.perform(put("/products/any-id")
-                .with(account(CUSTOMER)).with(csrf())
+                .with(account(STAFF)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(PRODUCT_JSON))
             .andExpect(status().isForbidden());
 
         mockMvc.perform(delete("/products/any-id")
-                .with(account(CUSTOMER)).with(csrf()))
+                .with(account(STAFF)).with(csrf()))
             .andExpect(status().isForbidden());
     }
 
@@ -133,14 +133,14 @@ class SecurityConfigTests {
     }
 
     @Test
-    void customerCannotUseInventory() throws Exception {
+    void staffCannotUseInventory() throws Exception {
         // Nội dung rỗng nghĩa là để máy chủ hiện trang error/403
         mockMvc.perform(get("/inventory").accept(MediaType.TEXT_HTML)
-                .with(account(CUSTOMER)))
+                .with(account(STAFF)))
             .andExpect(status().isForbidden())
             .andExpect(content().string(""));
 
-        mockMvc.perform(get("/inventory/issues").with(account(CUSTOMER)))
+        mockMvc.perform(get("/inventory/issues").with(account(STAFF)))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.status").value(403));
     }
@@ -161,7 +161,7 @@ class SecurityConfigTests {
 
     @Test
     void loginLeadsToHomePageForEveryRole() throws Exception {
-        mockMvc.perform(formLogin().user(CUSTOMER).password("test-only"))
+        mockMvc.perform(formLogin().user(STAFF).password("test-only"))
             .andExpect(redirectedUrl("/"));
         mockMvc.perform(formLogin().user(adminUsername).password(adminPassword))
             .andExpect(redirectedUrl("/"));

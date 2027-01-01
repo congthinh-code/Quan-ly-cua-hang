@@ -48,7 +48,6 @@ public class CatalogController {
     }
 
     private ProductView toView(Product product) {
-        return ProductView.of(product, productService
-            .findPackaging(product.getId().toString()).orElse(null));
+        return ProductView.of(product, productService);
     }
 }

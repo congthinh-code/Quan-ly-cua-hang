@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @ActiveProfiles("test")
 class HomeControllerTests {
 
-    private static final String CUSTOMER = "home-test-customer";
+    private static final String STAFF = "home-test-staff";
 
     @Autowired
     private MockMvc mockMvc;
@@ -41,12 +41,12 @@ class HomeControllerTests {
     private String adminUsername;
 
     @BeforeEach
-    void createCustomer() {
-        if (userAccountManagement.findByUsername(CUSTOMER).isEmpty()) {
+    void createStaff() {
+        if (userAccountManagement.findByUsername(STAFF).isEmpty()) {
             userAccountManagement.create(
-                    CUSTOMER,
+                    STAFF,
                     UnencryptedPassword.of("test-only"),
-                    Role.of("CUSTOMER"));
+                    Role.of("STAFF"));
         }
     }
 
@@ -68,11 +68,11 @@ class HomeControllerTests {
     }
 
     @Test
-    void customerSeesOwnRoleButNotAdmin() throws Exception {
-        mockMvc.perform(get("/").with(account(CUSTOMER)))
+    void staffSeesOwnRoleButNotAdmin() throws Exception {
+        mockMvc.perform(get("/").with(account(STAFF)))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString(">" + CUSTOMER + "<")))
-            .andExpect(content().string(containsString(">CUSTOMER<")))
+            .andExpect(content().string(containsString(">" + STAFF + "<")))
+            .andExpect(content().string(containsString(">STAFF<")))
             .andExpect(content().string(not(containsString("ADMIN"))));
     }
 
@@ -82,13 +82,14 @@ class HomeControllerTests {
             .andExpect(content().string(not(containsString("href=\"/sales\""))))
             .andExpect(content().string(not(containsString("href=\"/inventory\""))));
 
-        mockMvc.perform(get("/").with(account(CUSTOMER)))
+        mockMvc.perform(get("/").with(account(STAFF)))
             .andExpect(content().string(containsString("href=\"/sales\"")))
             .andExpect(content().string(not(containsString("href=\"/inventory\""))));
 
         mockMvc.perform(get("/").with(account(adminUsername)))
             .andExpect(content().string(containsString("href=\"/sales\"")))
-            .andExpect(content().string(containsString("href=\"/inventory\"")));
+            .andExpect(content().string(containsString("href=\"/inventory\"")))
+            .andExpect(content().string(containsString("href=\"/admin/accounts\"")));
     }
 
     private RequestPostProcessor account(String username) {
