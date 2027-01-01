@@ -162,6 +162,7 @@
                 <th style="text-align:left;">Tên sản phẩm</th>
                 <th>Giá bán</th>
                 <th>Danh mục</th>
+                <th>Còn hàng</th>
                 <th>Chọn số lượng</th>
                 <th>Thao tác</th>
             </tr>
@@ -192,6 +193,11 @@
 
                 </td>
 
+                <!-- Số lượng còn bán được -->
+                <td th:with="left=${stock.getOrDefault(product.id.toString(), 0L)}"
+                    th:text="${left > 0 ? left : 'Hết hàng'}">
+                </td>
+
                 <td>
 
                     <!-- Thêm sản phẩm vào giỏ hàng -->
@@ -206,16 +212,38 @@
                                name="productId"
                                th:value="${product.id}">
 
-                        <input type="number"
-                               name="quantity"
-                               value="1"
-                               min="1"
-                               required
-                               style="width:70px;">
+                       <div style="display:flex;
+            align-items:center;
+            gap:12px;
+            white-space:nowrap;">
 
-                        <button type="submit">
-                            Thêm vào giỏ
-                        </button>
+    <input type="number"
+           name="quantity"
+           value="1"
+           min="1"
+           required
+           style="width:55px;
+                  height:34px;
+                  padding:4px 6px;
+                  box-sizing:border-box;
+                  border:1px solid #ccc;
+                  border-radius:5px;
+                  font-size:14px;">
+
+    <button type="submit"
+            style="height:34px;
+                   padding:0 14px;
+                   margin-left:4px;
+                   background-color:#2563eb;
+                   color:white;
+                   border:none;
+                   border-radius:5px;
+                   cursor:pointer;
+                   font-size:14px;">
+        Thêm vào giỏ
+    </button>
+
+</div>
 
                     </form>
 
