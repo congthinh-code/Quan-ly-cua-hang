@@ -60,7 +60,15 @@ public class ProductService {
         this.saleInfoRepository = saleInfoRepository;
     }
 
-    // Tạo sản phẩm, mã được tự cấp
+    /**
+     * Tạo sản phẩm, mã được tự cấp.
+     *
+     * @param name tên sản phẩm, bắt buộc, tối đa 100 ký tự
+     * @param price giá bằng đồng, là số nguyên lớn hơn 0
+     * @param categories các danh mục, có thể rỗng
+     * @return sản phẩm đã lưu
+     * @throws InvalidInputException khi dữ liệu không hợp lệ
+     */
     @Transactional
     public Product createProduct(
             String name,
@@ -89,7 +97,17 @@ public class ProductService {
         return saved;
     }
 
-    // Tạo sản phẩm kèm đơn vị bán và quy cách, có thể để trống
+    /**
+     * Tạo sản phẩm kèm đơn vị bán và quy cách, có thể để trống.
+     *
+     * @param name tên sản phẩm, bắt buộc, tối đa 100 ký tự
+     * @param price giá bằng đồng, là số nguyên lớn hơn 0
+     * @param categories các danh mục, có thể rỗng
+     * @param saleUnit đơn vị bán, có thể để trống
+     * @param packaging quy cách đóng gói, có thể để trống
+     * @return sản phẩm đã lưu
+     * @throws InvalidInputException khi dữ liệu không hợp lệ
+     */
     @Transactional
     public Product createProduct(
             String name,
@@ -102,7 +120,18 @@ public class ProductService {
             null, name, price, categories, saleUnit, packaging);
     }
 
-    // Tạo sản phẩm với mã tự chọn. Để trống mã thì hệ thống tự cấp
+    /**
+     * Tạo sản phẩm với mã tự chọn. Để trống mã thì hệ thống tự cấp.
+     *
+     * @param code mã sản phẩm, có thể để trống
+     * @param name tên sản phẩm, bắt buộc, tối đa 100 ký tự
+     * @param price giá bằng đồng, là số nguyên lớn hơn 0
+     * @param categories các danh mục, có thể rỗng
+     * @param saleUnit đơn vị bán, có thể để trống
+     * @param packaging quy cách đóng gói, có thể để trống
+     * @return sản phẩm đã lưu
+     * @throws InvalidInputException khi dữ liệu không hợp lệ hoặc mã đã tồn tại
+     */
     @Transactional
     public Product createProduct(
             String code,
@@ -118,37 +147,52 @@ public class ProductService {
         return product;
     }
 
-    // Lấy đơn vị bán và quy cách, rỗng nếu sản phẩm chưa khai báo
+    /** Lấy đơn vị bán và quy cách, rỗng nếu sản phẩm chưa khai báo. */
     public Optional<ProductPackaging> findPackaging(String productId) {
         return packagingRepository.findById(productId);
     }
 
-    // Lấy mã và trạng thái kinh doanh của một sản phẩm
+    /** Lấy mã và trạng thái kinh doanh của một sản phẩm. */
     public Optional<ProductSaleInfo> findSaleInfo(String productId) {
         return saleInfoRepository.findById(productId);
     }
 
-    // Mã của mọi sản phẩm, tra theo ID
+    /** Mã của mọi sản phẩm, tra theo ID. */
     public Map<String, String> findCodes() {
         return saleInfoRepository.findAll().stream()
             .collect(Collectors.toMap(
                 ProductSaleInfo::getProductId, ProductSaleInfo::getCode));
     }
 
-    // Sản phẩm chưa có thông tin trạng thái được coi là đang bán
+    /**
+     * Sản phẩm chưa có thông tin trạng thái được coi là đang bán.
+     *
+     * @param productId ID sản phẩm
+     * @return {@code false} khi sản phẩm đã ngừng kinh doanh
+     */
     public boolean isActive(String productId) {
         return findSaleInfo(productId)
             .map(info -> info.getStatus() == ProductStatus.ACTIVE)
             .orElse(true);
     }
 
-    // Ngừng kinh doanh. Sản phẩm và đơn hàng cũ vẫn được giữ nguyên
+    /**
+     * Ngừng kinh doanh. Sản phẩm và đơn hàng cũ vẫn được giữ nguyên.
+     *
+     * @param id ID sản phẩm
+     * @throws ResourceNotFoundException khi không có sản phẩm này
+     */
     @Transactional
     public void discontinue(String id) {
         changeStatus(id, ProductStatus.DISCONTINUED);
     }
 
-    // Bán lại sản phẩm đã ngừng kinh doanh
+    /**
+     * Bán lại sản phẩm đã ngừng kinh doanh.
+     *
+     * @param id ID sản phẩm
+     * @throws ResourceNotFoundException khi không có sản phẩm này
+     */
     @Transactional
     public void resume(String id) {
         changeStatus(id, ProductStatus.ACTIVE);
@@ -164,7 +208,7 @@ public class ProductService {
         saleInfoRepository.save(info);
     }
 
-    // Cấp mã cho sản phẩm chưa có mã, theo thứ tự tên
+    /** Cấp mã cho sản phẩm chưa có mã, theo thứ tự tên. */
     @Transactional
     public void assignMissingCodes() {
         Map<String, String> codes = findCodes();
@@ -175,12 +219,18 @@ public class ProductService {
             .forEach(id -> saveCode(id, null));
     }
 
-    // Lấy toàn bộ sản phẩm
+    /** Lấy toàn bộ sản phẩm. */
     public Streamable<Product> findAll() {
         return productRepository.findAll();
     }
 
-    // Tìm trong các sản phẩm đang bán, dùng cho bán hàng và nhập kho
+    /**
+     * Tìm trong các sản phẩm đang bán, dùng cho bán hàng và nhập kho.
+     *
+     * @param keyword một phần tên hoặc mã, để trống thì bỏ qua
+     * @param category tên danh mục, để trống thì bỏ qua
+     * @return các sản phẩm đang bán, xếp theo tên
+     */
     public List<Product> searchForSale(String keyword, String category) {
 
         Map<String, ProductSaleInfo> infos = saleInfos();
@@ -201,7 +251,13 @@ public class ProductService {
                 ProductSaleInfo::getProductId, Function.identity()));
     }
 
-    // Tìm gần đúng theo tên hoặc mã và lọc theo danh mục
+    /**
+     * Tìm gần đúng theo tên hoặc mã và lọc theo danh mục.
+     *
+     * @param nameOrCode một phần tên hoặc mã, không phân biệt dấu và chữ hoa
+     * @param category tên danh mục, để trống thì bỏ qua
+     * @return các sản phẩm phù hợp, kể cả đã ngừng kinh doanh, xếp theo tên
+     */
     public List<Product> search(String nameOrCode, String category) {
 
         Streamable<Product> products =
@@ -222,7 +278,7 @@ public class ProductService {
             .toList();
     }
 
-    // Lấy các danh mục đang có sản phẩm, xếp theo tên
+    /** Lấy các danh mục đang có sản phẩm, xếp theo tên. */
     public List<String> findAllCategories() {
         return findAll().stream()
             .flatMap(product -> product.getCategories().stream())
@@ -231,7 +287,7 @@ public class ProductService {
             .toList();
     }
 
-    // Tìm sản phẩm theo ID
+    /** Tìm sản phẩm theo ID. */
     public Optional<Product> findById(String id) {
         if (id == null || id.isBlank()) {
             return Optional.empty();
@@ -242,7 +298,13 @@ public class ProductService {
         );
     }
 
-    // Lấy sản phẩm theo ID, báo lỗi 404 nếu không có
+    /**
+     * Lấy sản phẩm theo ID, báo lỗi 404 nếu không có.
+     *
+     * @param id ID sản phẩm
+     * @return sản phẩm
+     * @throws ResourceNotFoundException khi không có sản phẩm này
+     */
     public Product getById(String id) {
         return findById(id)
             .orElseThrow(() -> new ResourceNotFoundException(
@@ -250,7 +312,17 @@ public class ProductService {
             ));
     }
 
-    // Cập nhật sản phẩm
+    /**
+     * Cập nhật sản phẩm.
+     *
+     * @param id ID sản phẩm
+     * @param name tên sản phẩm, bắt buộc, tối đa 100 ký tự
+     * @param price giá bằng đồng, là số nguyên lớn hơn 0
+     * @param categories các danh mục, có thể rỗng
+     * @return sản phẩm sau khi lưu
+     * @throws InvalidInputException khi dữ liệu không hợp lệ
+     * @throws ResourceNotFoundException khi không có sản phẩm này
+     */
     public Product updateProduct(
             String id,
             String name,
@@ -273,7 +345,19 @@ public class ProductService {
         return productRepository.save(product);
     }
 
-    // Cập nhật sản phẩm kèm đơn vị bán và quy cách
+    /**
+     * Cập nhật sản phẩm kèm đơn vị bán và quy cách.
+     *
+     * @param id ID sản phẩm
+     * @param name tên sản phẩm, bắt buộc, tối đa 100 ký tự
+     * @param price giá bằng đồng, là số nguyên lớn hơn 0
+     * @param categories các danh mục, có thể rỗng
+     * @param saleUnit đơn vị bán, có thể để trống
+     * @param packaging quy cách đóng gói, có thể để trống
+     * @return sản phẩm sau khi lưu
+     * @throws InvalidInputException khi dữ liệu không hợp lệ
+     * @throws ResourceNotFoundException khi không có sản phẩm này
+     */
     @Transactional
     public Product updateProduct(
             String id,
@@ -287,7 +371,20 @@ public class ProductService {
             id, null, name, price, categories, saleUnit, packaging);
     }
 
-    // Cập nhật sản phẩm và mã. Để trống mã thì giữ mã cũ
+    /**
+     * Cập nhật sản phẩm và mã. Để trống mã thì giữ mã cũ.
+     *
+     * @param id ID sản phẩm
+     * @param code mã sản phẩm, có thể để trống
+     * @param name tên sản phẩm, bắt buộc, tối đa 100 ký tự
+     * @param price giá bằng đồng, là số nguyên lớn hơn 0
+     * @param categories các danh mục, có thể rỗng
+     * @param saleUnit đơn vị bán, có thể để trống
+     * @param packaging quy cách đóng gói, có thể để trống
+     * @return sản phẩm sau khi lưu
+     * @throws InvalidInputException khi dữ liệu không hợp lệ hoặc mã đã tồn tại
+     * @throws ResourceNotFoundException khi không có sản phẩm này
+     */
     @Transactional
     public Product updateProduct(
             String id,
@@ -376,10 +473,17 @@ public class ProductService {
         ));
     }
 
-    // Xóa hẳn sản phẩm tạo nhầm. Sản phẩm đã bán thì dùng discontinue.
-    // Hỏi các module khác trước khi xóa,
-    // ví dụ kho từ chối khi sản phẩm vẫn còn hàng trong lô.
-    // Khóa ngoại trong database vẫn bảo vệ dữ liệu kho của Salespoint.
+    /**
+     * Xóa hẳn sản phẩm tạo nhầm. Sản phẩm đã bán thì dùng discontinue.
+     * Hỏi các module khác trước khi xóa,
+     * ví dụ kho từ chối khi sản phẩm vẫn còn hàng trong lô.
+     * Khóa ngoại trong database vẫn bảo vệ dữ liệu kho của Salespoint.
+     *
+     * @param id ID sản phẩm
+     * @throws ConflictException khi sản phẩm còn hàng hoặc đã có trong đơn hàng
+     * @throws ResourceNotFoundException khi không có sản phẩm này
+     */
+    @Transactional
     public void deleteProduct(String id) {
         Product product = getById(id);
 
@@ -391,9 +495,15 @@ public class ProductService {
             });
 
         try {
+            deletionGuards.orderedStream()
+                .forEach(guard -> guard.beforeDelete(product));
+
             productRepository.delete(product);
             packagingRepository.deleteById(product.getId().toString());
             saleInfoRepository.deleteById(product.getId().toString());
+
+            // Gửi lệnh xóa xuống database ngay để bắt lỗi khóa ngoại ở đây
+            packagingRepository.flush();
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException(
                 "Không thể xóa sản phẩm vì vẫn còn dữ liệu tồn kho",
