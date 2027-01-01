@@ -24,3 +24,6 @@ target/
 Thumbs.db
 .project
 .classpath
+
+# Dữ liệu của chế độ trình diễn
+/data/
