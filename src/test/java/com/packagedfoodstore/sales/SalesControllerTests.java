@@ -36,6 +36,7 @@ import org.salespointframework.useraccount.UserAccountManagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -55,7 +56,7 @@ import com.packagedfoodstore.product.ProductService;
 @ActiveProfiles("test")
 class SalesControllerTests {
 
-    private static final String CUSTOMER = "sales-test-customer";
+    private static final String STAFF = "sales-test-staff";
     private static final String OTHER = "sales-test-other";
 
     @Autowired
@@ -90,12 +91,12 @@ class SalesControllerTests {
     // Mỗi test có sản phẩm riêng, giá 20.000 đồng, còn 5 trong kho
     @BeforeEach
     void setUp() {
-        for (var username : List.of(CUSTOMER, OTHER)) {
+        for (var username : List.of(STAFF, OTHER)) {
             if (userAccountManagement.findByUsername(username).isEmpty()) {
                 userAccountManagement.create(
                         username,
                         UnencryptedPassword.of("test-only"),
-                        Role.of("CUSTOMER"));
+                        Role.of("STAFF"));
             }
         }
 
@@ -268,16 +269,16 @@ class SalesControllerTests {
     }
 
     @Test
-    void customerCancelsOwnUnpaidOrder() throws Exception {
-        var orderId = order(customer(CUSTOMER), 2);
+    void staffCancelsOwnUnpaidOrder() throws Exception {
+        var orderId = order(staff(STAFF), 2);
 
         mockMvc.perform(get("/sales/orders/{id}", orderId)
-                .with(customer(CUSTOMER)))
+                .with(staff(STAFF)))
             .andExpect(content().string(containsString("Hủy đơn hàng")))
             .andExpect(content().string(
-                    not(containsString("/pay\""))));
+                    containsString("/pay\"")));
 
-        act(orderId, "cancel", customer(CUSTOMER))
+        act(orderId, "cancel", staff(STAFF))
             .andExpect(flash().attribute("success", "Đã hủy đơn hàng."));
 
         assertThat(statusOf(orderId)).isEqualTo(OrderStatus.CANCELED);
@@ -301,28 +302,28 @@ class SalesControllerTests {
     }
 
     @Test
-    void customerCannotTouchOrdersOfOthers() throws Exception {
-        var orderId = order(customer(CUSTOMER), 1);
+    void staffCannotTouchOrdersOfOthers() throws Exception {
+        var orderId = order(staff(STAFF), 1);
 
-        mockMvc.perform(get("/sales/orders/{id}", orderId).with(customer(OTHER)))
+        mockMvc.perform(get("/sales/orders/{id}", orderId).with(staff(OTHER)))
             .andExpect(redirectedUrl("/sales/history"));
-        mockMvc.perform(get("/sales/history").with(customer(OTHER)))
+        mockMvc.perform(get("/sales/history").with(staff(OTHER)))
             .andExpect(content().string(not(containsString(orderId))));
-        act(orderId, "cancel", customer(OTHER))
+        act(orderId, "cancel", staff(OTHER))
             .andExpect(flash().attributeExists("error"));
-        act(orderId, "pay", customer(CUSTOMER))
+        act(orderId, "pay", staff(OTHER))
             .andExpect(flash().attributeExists("error"));
 
         assertThat(statusOf(orderId)).isEqualTo(OrderStatus.OPEN);
     }
 
     @Test
-    void adminHandlesOrdersOfEveryCustomer() throws Exception {
-        var orderId = order(customer(CUSTOMER), 2);
+    void adminHandlesOrdersOfEveryStaff() throws Exception {
+        var orderId = order(staff(STAFF), 2);
 
         mockMvc.perform(get("/sales/history").with(admin()))
             .andExpect(content().string(containsString(orderId)))
-            .andExpect(content().string(containsString(CUSTOMER)));
+            .andExpect(content().string(containsString(STAFF)));
 
         act(orderId, "pay", admin())
             .andExpect(flash().attributeExists("success"));
@@ -332,21 +333,179 @@ class SalesControllerTests {
     }
 
     @Test
-    void productInUnfinishedOrderCannotBeDeleted() throws Exception {
+    void productUsedInAnyOrderCannotBeDeleted() throws Exception {
         var orderId = order(admin(), 5);
         batchService.issueStock(productId, 5, null);
 
         assertThatExceptionOfType(ConflictException.class)
             .isThrownBy(() -> productService.deleteProduct(productId))
-            .withMessageContaining("đơn hàng chưa hoàn tất");
+            .withMessageContaining("đã có trong đơn hàng");
 
+        // Kể cả đơn đã hủy, để lịch sử luôn đối chiếu được
         act(orderId, "cancel", admin());
-        productService.deleteProduct(productId);
+        assertThatExceptionOfType(ConflictException.class)
+            .isThrownBy(() -> productService.deleteProduct(productId));
 
-        // Đơn cũ vẫn xem được vì tự lưu tên sản phẩm
+        // Ngừng kinh doanh, đổi tên và giá thì đơn cũ vẫn giữ tên lúc bán
+        productService.updateProduct(productId, "Tên đã đổi",
+                new BigDecimal("99000"), List.of());
+        productService.discontinue(productId);
         mockMvc.perform(get("/sales/orders/{id}", orderId).with(admin()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(productName)));
+    }
+
+    @Test
+    void staffSellsInOneStep() throws Exception {
+        add(staff(STAFF), 3);
+        var code = productService.findSaleInfo(productId)
+            .orElseThrow().getCode();
+
+        var url = sell(staff(STAFF))
+            .andExpect(flash().attribute("success", "Bán hàng thành công."))
+            .andReturn().getResponse().getRedirectedUrl();
+        var orderId = url.substring(url.lastIndexOf('/') + 1);
+
+        assertThat(statusOf(orderId)).isEqualTo(OrderStatus.COMPLETED);
+        assertThat(remaining()).isEqualTo(2);
+        assertThat(stockIssueRepository.existsByOrderId(orderId)).isTrue();
+        page().andExpect(content().string(containsString("Giỏ hàng đang trống")));
+
+        mockMvc.perform(get(url).with(staff(STAFF)))
+            .andExpect(content().string(containsString("60.000 đ")))
+            .andExpect(content().string(containsString(code)));
+        mockMvc.perform(get("/sales/history").with(staff(STAFF)))
+            .andExpect(content().string(containsString(orderId)));
+    }
+
+    @Test
+    void rejectedSaleLeavesNoOrderAndNoStockChange() throws Exception {
+        add(staff(STAFF), 6);
+        long orders = orderCount();
+
+        sell(staff(STAFF)).andExpect(redirectedUrl("/sales"))
+            .andExpect(flash().attribute("error",
+                containsString(productName + " còn 5, đơn hàng cần 6")));
+
+        assertThat(orderCount()).isEqualTo(orders);
+        assertThat(remaining()).isEqualTo(5);
+        page().andExpect(content().string(containsString("120.000 đ")));
+    }
+
+    @Test
+    void concurrentSalesNeverOversell() throws Exception {
+        // Mỗi nhân viên một giỏ, cùng muốn mua 3 trong 5 sản phẩm còn lại
+        var tasks = new ArrayList<Callable<?>>();
+        for (int i = 0; i < 3; i++) {
+            cart = new MockHttpSession();
+            add(staff(STAFF), 3);
+            var session = cart;
+            tasks.add(() -> mockMvc.perform(post("/sales/sell")
+                    .session(session).with(staff(STAFF)).with(csrf())));
+        }
+        long orders = orderCount();
+
+        runTogether(tasks);
+
+        assertThat(orderCount()).isEqualTo(orders + 1);
+        assertThat(remaining()).isEqualTo(2);
+    }
+
+    @Test
+    void clickingSellTwiceCreatesOneOrder() throws Exception {
+        add(staff(STAFF), 1);
+        long orders = orderCount();
+        Callable<?> click = () -> sell(staff(STAFF));
+
+        runTogether(List.of(click, click));
+
+        assertThat(orderCount()).isEqualTo(orders + 1);
+        assertThat(remaining()).isEqualTo(4);
+    }
+
+    @Test
+    void changedPriceStopsSaleAndUpdatesCart() throws Exception {
+        add(staff(STAFF), 2);
+        productService.updateProduct(productId, productName,
+                new BigDecimal("25000"), List.of());
+        long orders = orderCount();
+
+        sell(staff(STAFF)).andExpect(flash().attribute("error",
+                containsString("đổi từ 20.000 đ thành 25.000 đ")));
+        assertThat(orderCount()).isEqualTo(orders);
+        assertThat(remaining()).isEqualTo(5);
+        page().andExpect(content().string(containsString("50.000 đ")));
+
+        // Nhân viên đã thấy giá mới, xác nhận lại thì bán được
+        sell(staff(STAFF)).andExpect(flash().attributeExists("success"));
+        assertThat(remaining()).isEqualTo(3);
+    }
+
+    @Test
+    void waitingOrderKeepsPriceOfItsCreation() throws Exception {
+        var orderId = order(staff(STAFF), 2);
+        productService.updateProduct(productId, productName,
+                new BigDecimal("25000"), List.of());
+
+        act(orderId, "pay", staff(STAFF))
+            .andExpect(flash().attributeExists("success"));
+        act(orderId, "complete", staff(STAFF))
+            .andExpect(flash().attributeExists("success"));
+
+        mockMvc.perform(get("/sales/orders/{id}", orderId).with(staff(STAFF)))
+            .andExpect(content().string(containsString("40.000 đ")));
+    }
+
+    @Test
+    void discontinuedProductCannotBeSold() throws Exception {
+        var waiting = order(staff(STAFF), 1);
+        cart = new MockHttpSession();
+        add(staff(STAFF), 1);
+        productService.discontinue(productId);
+
+        // Đang nằm trong giỏ thì bị bỏ ra
+        sell(staff(STAFF)).andExpect(flash().attribute("error",
+                containsString("đã ngừng kinh doanh và được bỏ khỏi giỏ hàng")));
+        page().andExpect(content().string(containsString("Giỏ hàng đang trống")))
+            .andExpect(content().string(not(containsString(productName))));
+
+        // Không thêm lại được, đơn chờ không thu tiền được
+        mockMvc.perform(post("/sales/cart/add").session(cart)
+                .with(staff(STAFF)).with(csrf()).param("productId", productId))
+            .andExpect(flash().attribute("error",
+                    containsString("Sản phẩm đã ngừng kinh doanh")));
+        act(waiting, "pay", staff(STAFF)).andExpect(flash().attribute("error",
+                containsString("Sản phẩm đã ngừng kinh doanh")));
+        assertThat(statusOf(waiting)).isEqualTo(OrderStatus.OPEN);
+        assertThat(remaining()).isEqualTo(5);
+    }
+
+    @Test
+    void findsProductByCodeOnSalesPage() throws Exception {
+        var code = productService.findSaleInfo(productId)
+            .orElseThrow().getCode();
+
+        mockMvc.perform(get("/sales").with(staff(STAFF)).param("name", code))
+            .andExpect(content().string(containsString(">" + code + "<")))
+            .andExpect(content().string(containsString(productName)));
+    }
+
+    @Test
+    void otherRolesCannotSell() throws Exception {
+        mockMvc.perform(get("/sales").with(user("khach").roles("CUSTOMER")))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(post("/sales/sell")
+                .with(user("khach").roles("CUSTOMER")).with(csrf()))
+            .andExpect(status().isForbidden());
+    }
+
+    private ResultActions sell(RequestPostProcessor account) throws Exception {
+        return mockMvc.perform(post("/sales/sell").session(cart)
+                .with(account).with(csrf()));
+    }
+
+    private long orderCount() {
+        return orderManagement.findAll(Pageable.unpaged()).stream().count();
     }
 
     private void add(long quantity) throws Exception {
@@ -439,7 +598,7 @@ class SalesControllerTests {
         return user("admin").roles("ADMIN");
     }
 
-    private static RequestPostProcessor customer(String username) {
-        return user(username).roles("CUSTOMER");
+    private static RequestPostProcessor staff(String username) {
+        return user(username).roles("STAFF");
     }
 }

@@ -51,7 +51,7 @@
             </tr>
 
             <tr>
-                <th>Người đặt</th>
+                <th>Người lập đơn</th>
                 <td th:text="${order.customer}"></td>
             </tr>
 
@@ -171,7 +171,6 @@
     <!-- Xác nhận thanh toán tiền mặt -->
     <div th:if="${order.orderStatus.name() == 'OPEN'
                  and order.paymentMethod == 'Tiền mặt'}"
-         sec:authorize="hasRole('ADMIN')"
          style="text-align:right; margin-top:20px;">
 
         <form th:action="@{/sales/orders/{orderId}/pay(orderId=${order.id})}"
@@ -219,8 +218,7 @@
         </strong>
 
         <!-- Hoàn tất đơn hàng -->
-        <form sec:authorize="hasRole('ADMIN')"
-              th:action="@{/sales/orders/{orderId}/complete(orderId=${order.id})}"
+        <form th:action="@{/sales/orders/{orderId}/complete(orderId=${order.id})}"
               method="post"
               onsubmit="return confirm('Bạn có chắc chắn muốn hoàn tất đơn hàng?');"
               style="margin-top:15px;">

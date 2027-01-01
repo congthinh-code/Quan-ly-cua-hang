@@ -93,6 +93,10 @@ public class SecurityConfig {
                         // Quản lý kho: chỉ ADMIN
                         .requestMatchers(inventory).hasRole("ADMIN")
 
+                        // Bán hàng và đơn hàng: quản lý và nhân viên
+                        .requestMatchers("/sales/**")
+                        .hasAnyRole("ADMIN", "STAFF")
+
                         // Các đường dẫn còn lại yêu cầu đăng nhập
                         .anyRequest().authenticated()
                 )
