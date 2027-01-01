@@ -16,6 +16,9 @@
         <p class="price"
            th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</p>
 
+        <p th:if="${product.saleUnit}">Đơn vị bán: <span th:text="${product.saleUnit}">Hộp</span></p>
+        <p th:if="${product.packaging}">Quy cách: <span th:text="${product.packaging}">12 gói x 25 g</span></p>
+
         <h2>Danh mục</h2>
         <p class="muted" th:if="${product.categories.isEmpty()}">Chưa có danh mục.</p>
         <ul class="tags" th:unless="${product.categories.isEmpty()}">

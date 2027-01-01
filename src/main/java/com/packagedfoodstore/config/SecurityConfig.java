@@ -1,4 +1,3 @@
-
 package com.packagedfoodstore.config;
 
 import java.io.IOException;
@@ -6,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,10 +18,10 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
-import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
@@ -37,38 +37,31 @@ public class SecurityConfig {
                 .withDefaults()
                 .matcher("/products/**");
 
-        // API quản lý kho
-        RequestMatcher inventoryApi = PathPatternRequestMatcher
+        // Các trang web và API quản lý kho
+        RequestMatcher inventory = PathPatternRequestMatcher
                 .withDefaults()
                 .matcher("/inventory/**");
 
-                // Chỉ bỏ CSRF cho hai API POST
-RequestMatcher inventoryBatchCreateApi = PathPatternRequestMatcher
-        .withDefaults()
-        .matcher(HttpMethod.POST, "/inventory/batches");
+        // Kho có cả trang web lẫn API dưới cùng đường dẫn. Trình duyệt gửi
+        // Accept: text/html, còn Postman và các ứng dụng gọi API thì không.
+        RequestMatcher api = request ->
+                productApi.matches(request)
+                || inventory.matches(request) && !acceptsHtml(request);
 
-RequestMatcher inventoryIssueCreateApi = PathPatternRequestMatcher
-        .withDefaults()
-        .matcher(HttpMethod.POST, "/inventory/issues");
-
-        // Nhận diện tất cả API cần trả lỗi JSON
-        RequestMatcher apiMatcher = new OrRequestMatcher(
-                productApi,
-                inventoryApi
-        );
+        // Postman đăng nhập bằng HTTP Basic trong từng yêu cầu nên không cần
+        // CSRF token. Trang web lạ không thể tự gắn header Authorization.
+        // Yêu cầu dùng cookie phiên đăng nhập vẫn phải có CSRF token.
+        RequestMatcher inventoryApiWithBasicAuth = request ->
+                "POST".equals(request.getMethod())
+                && inventory.matches(request)
+                && !acceptsHtml(request)
+                && hasBasicAuth(request);
 
         return http
                 .userDetailsService(userDetailsService)
 
-                // Bỏ CSRF cho API Inventory để kiểm thử bằng Postman.
-                // Không áp dụng cách này nếu API dùng session cookie
-                // trong môi trường triển khai thực tế.
                 .csrf(csrf -> csrf
-        .ignoringRequestMatchers(
-                inventoryBatchCreateApi,
-                inventoryIssueCreateApi
-        )
-)
+                        .ignoringRequestMatchers(inventoryApiWithBasicAuth))
 
                 .authorizeHttpRequests(auth -> auth
 
@@ -97,8 +90,8 @@ RequestMatcher inventoryIssueCreateApi = PathPatternRequestMatcher
                         // Các trang quản lý: chỉ ADMIN
                         .requestMatchers("/admin/**").hasRole("ADMIN")
 
-                        // API quản lý kho: chỉ ADMIN
-                        .requestMatchers(inventoryApi).hasRole("ADMIN")
+                        // Quản lý kho: chỉ ADMIN
+                        .requestMatchers(inventory).hasRole("ADMIN")
 
                         // Các đường dẫn còn lại yêu cầu đăng nhập
                         .anyRequest().authenticated()
@@ -109,36 +102,26 @@ RequestMatcher inventoryIssueCreateApi = PathPatternRequestMatcher
                         // Trang web: chuyển đến trang đăng nhập
                         .defaultAuthenticationEntryPointFor(
                                 new LoginUrlAuthenticationEntryPoint("/login"),
-                                new NegatedRequestMatcher(apiMatcher)
+                                new NegatedRequestMatcher(api)
                         )
 
-                        // Product API: trả JSON 401
+                        // API: trả JSON 401
                         .defaultAuthenticationEntryPointFor(
                                 (request, response, exception) -> writeError(
                                         response,
                                         HttpStatus.UNAUTHORIZED,
                                         "Bạn cần đăng nhập để thực hiện thao tác này"
                                 ),
-                                productApi
-                        )
-
-                        // Inventory API: trả JSON 401
-                        .defaultAuthenticationEntryPointFor(
-                                (request, response, exception) -> writeError(
-                                        response,
-                                        HttpStatus.UNAUTHORIZED,
-                                        "Bạn cần đăng nhập để thực hiện thao tác này"
-                                ),
-                                inventoryApi
+                                api
                         )
 
                         // Trang web: hiển thị trang lỗi 403
                         .defaultAccessDeniedHandlerFor(
                                 new AccessDeniedHandlerImpl(),
-                                new NegatedRequestMatcher(apiMatcher)
+                                new NegatedRequestMatcher(api)
                         )
 
-                        // Product API: trả JSON 403
+                        // API: trả JSON 403
                         .defaultAccessDeniedHandlerFor(
                                 (request, response, exception) -> writeError(
                                         response,
@@ -147,17 +130,7 @@ RequestMatcher inventoryIssueCreateApi = PathPatternRequestMatcher
                                                 ? "Thiếu CSRF token hoặc token không hợp lệ"
                                                 : "Bạn không có quyền thực hiện thao tác này"
                                 ),
-                                productApi
-                        )
-
-                        // Inventory API: trả JSON 403
-                        .defaultAccessDeniedHandlerFor(
-                                (request, response, exception) -> writeError(
-                                        response,
-                                        HttpStatus.FORBIDDEN,
-                                        "Bạn không có quyền thực hiện thao tác này"
-                                ),
-                                inventoryApi
+                                api
                         )
                 )
 
@@ -165,17 +138,30 @@ RequestMatcher inventoryIssueCreateApi = PathPatternRequestMatcher
                 .httpBasic(Customizer.withDefaults())
 
                 // Giữ đăng nhập bằng form cho giao diện web
+                // Đăng nhập xong thì về trang chủ, vì trang kho chỉ dành cho ADMIN
                 .formLogin(form -> form
-        .loginPage("/login")
-        .loginProcessingUrl("/login")
-        .defaultSuccessUrl("/inventory", false)
-        .failureUrl("/login?error")
-        .permitAll()
-)
+                        .loginPage("/login")
+                        .loginProcessingUrl("/login")
+                        .defaultSuccessUrl("/", false)
+                        .failureUrl("/login?error")
+                        .permitAll())
 
                 .logout(Customizer.withDefaults())
 
                 .build();
+    }
+
+    private static boolean acceptsHtml(HttpServletRequest request) {
+        String accept = request.getHeader(HttpHeaders.ACCEPT);
+
+        return accept != null && accept.contains(MediaType.TEXT_HTML_VALUE);
+    }
+
+    private static boolean hasBasicAuth(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+
+        return header != null
+                && header.regionMatches(true, 0, "Basic ", 0, 6);
     }
 
     // Trả lỗi theo cấu trúc JSON

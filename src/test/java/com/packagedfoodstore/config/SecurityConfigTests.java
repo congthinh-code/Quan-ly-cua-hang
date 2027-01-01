@@ -1,5 +1,8 @@
 package com.packagedfoodstore.config;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -47,6 +50,9 @@ class SecurityConfigTests {
 
     @Value("${APP_ADMIN_USERNAME}")
     private String adminUsername;
+
+    @Value("${APP_ADMIN_PASSWORD}")
+    private String adminPassword;
 
     @BeforeEach
     void createCustomer() {
@@ -113,6 +119,52 @@ class SecurityConfigTests {
         mockMvc.perform(get("/any-protected-page"))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void anonymousInventoryPageRedirectsButApiReturnsJson() throws Exception {
+        mockMvc.perform(get("/inventory").accept(MediaType.TEXT_HTML))
+            .andExpect(redirectedUrl("/login"));
+
+        mockMvc.perform(get("/inventory/issues")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void customerCannotUseInventory() throws Exception {
+        // Nội dung rỗng nghĩa là để máy chủ hiện trang error/403
+        mockMvc.perform(get("/inventory").accept(MediaType.TEXT_HTML)
+                .with(account(CUSTOMER)))
+            .andExpect(status().isForbidden())
+            .andExpect(content().string(""));
+
+        mockMvc.perform(get("/inventory/issues").with(account(CUSTOMER)))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void inventoryApiNeedsCsrfTokenUnlessBasicAuthIsUsed() throws Exception {
+        // Dữ liệu sai cố ý: 400 nghĩa là yêu cầu đã qua được lớp bảo mật
+        mockMvc.perform(post("/inventory/batches")
+                .with(account(adminUsername))
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/inventory/batches")
+                .with(httpBasic(adminUsername, adminPassword))
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void loginLeadsToHomePageForEveryRole() throws Exception {
+        mockMvc.perform(formLogin().user(CUSTOMER).password("test-only"))
+            .andExpect(redirectedUrl("/"));
+        mockMvc.perform(formLogin().user(adminUsername).password(adminPassword))
+            .andExpect(redirectedUrl("/"));
     }
 
     // Dùng tài khoản Salespoint thật để kiểm tra cả cách ánh xạ Role

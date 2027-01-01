@@ -42,7 +42,8 @@ public class ProductAdminController {
 
         try {
             Product product = productService.createProduct(
-                form.name(), form.parsedPrice(), form.parsedCategories());
+                form.name(), form.parsedPrice(), form.parsedCategories(),
+                form.saleUnit(), form.packaging());
 
             return showSaved(redirect, product, "Đã thêm sản phẩm.");
         } catch (InvalidInputException exception) {
@@ -53,7 +54,7 @@ public class ProductAdminController {
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable("id") String id, Model model) {
 
-        ProductView product = ProductView.of(productService.getById(id));
+        ProductView product = view(id);
 
         return showForm(model, id, ProductForm.of(product));
     }
@@ -68,7 +69,8 @@ public class ProductAdminController {
 
         try {
             Product product = productService.updateProduct(
-                id, form.name(), form.parsedPrice(), form.parsedCategories());
+                id, form.name(), form.parsedPrice(), form.parsedCategories(),
+                form.saleUnit(), form.packaging());
 
             return showSaved(redirect, product, "Đã lưu thay đổi.");
         } catch (InvalidInputException exception) {
@@ -80,7 +82,7 @@ public class ProductAdminController {
     @GetMapping("/{id}/delete")
     public String confirmDelete(@PathVariable("id") String id, Model model) {
 
-        model.addAttribute("product", ProductView.of(productService.getById(id)));
+        model.addAttribute("product", view(id));
 
         return "admin/product-delete";
     }
@@ -104,6 +106,12 @@ public class ProductAdminController {
         redirect.addFlashAttribute("message", "Đã xóa sản phẩm.");
 
         return "redirect:/catalog";
+    }
+
+    private ProductView view(String id) {
+        return ProductView.of(
+            productService.getById(id),
+            productService.findPackaging(id).orElse(null));
     }
 
     // productId là null khi thêm sản phẩm mới
