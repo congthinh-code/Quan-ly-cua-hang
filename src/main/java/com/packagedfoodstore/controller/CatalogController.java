@@ -1,5 +1,6 @@
 package com.packagedfoodstore.controller;
 
+import org.salespointframework.catalog.Product;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +29,7 @@ public class CatalogController {
 
         model.addAttribute("products", productService.search(name, category)
             .stream()
-            .map(ProductView::of)
+            .map(this::toView)
             .toList());
         model.addAttribute("categories", productService.findAllCategories());
         model.addAttribute("name", name);
@@ -41,8 +42,12 @@ public class CatalogController {
     public String detail(@PathVariable("id") String id, Model model) {
 
         model.addAttribute("product",
-            ProductView.of(productService.getById(id)));
+            toView(productService.getById(id)));
 
         return "catalog/detail";
+    }
+
+    private ProductView toView(Product product) {
+        return ProductView.of(product, productService);
     }
 }

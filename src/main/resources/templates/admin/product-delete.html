@@ -12,6 +12,8 @@
 
         <p>Bạn có chắc muốn xóa <strong th:text="${product.name}">tên sản phẩm</strong>?
            Thao tác này không thể hoàn tác.</p>
+        <p class="muted">Chỉ xóa sản phẩm tạo nhầm. Sản phẩm đã từng bán thì
+           dùng nút Ngừng kinh doanh ở trang chi tiết để giữ lịch sử.</p>
 
         <form class="actions" method="post"
               th:action="@{/admin/products/{id}/delete(id=${product.id})}">

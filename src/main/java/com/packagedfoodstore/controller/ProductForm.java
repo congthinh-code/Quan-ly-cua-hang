@@ -7,20 +7,26 @@ import com.packagedfoodstore.common.InvalidInputException;
 
 // Nội dung người dùng nhập trong form, giữ dạng chữ để hiện lại khi có lỗi
 public record ProductForm(
+    String code,
     String name,
     String price,
-    String categories
+    String categories,
+    String saleUnit,
+    String packaging
 ) {
 
     static ProductForm empty() {
-        return new ProductForm("", "", "");
+        return new ProductForm("", "", "", "", "", "");
     }
 
     static ProductForm of(ProductView product) {
         return new ProductForm(
+            product.code(),
             product.name(),
             product.price().toPlainString(),
-            String.join("\n", product.categories())
+            String.join("\n", product.categories()),
+            product.saleUnit(),
+            product.packaging()
         );
     }
 
