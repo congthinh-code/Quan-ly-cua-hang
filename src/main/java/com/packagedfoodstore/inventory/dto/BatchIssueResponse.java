@@ -9,4 +9,10 @@ public record BatchIssueResponse(
         String issueType,
         String note,
         long quantity) {
+
+    /** Bản sao với ghi chú khác, để hiển thị. */
+    public BatchIssueResponse withNote(String newNote) {
+        return new BatchIssueResponse(
+            issueCode, issueDate, issueType, newNote, quantity);
+    }
 }

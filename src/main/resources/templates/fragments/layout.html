@@ -11,24 +11,33 @@
 </head>
 
 <body>
-    <!-- Thanh đầu trang dùng chung: th:replace="~{fragments/layout :: header}" -->
-    <header class="site-header" th:fragment="header">
+    <!--
+        Thanh đầu trang dùng chung: th:replace="~{fragments/layout :: header('sales')}"
+        active là mục đang mở: catalog, sales, orders, inventory, accounts
+        hoặc để trống khi trang không thuộc mục nào.
+    -->
+    <header class="site-header" th:fragment="header(active)">
         <div class="container site-header-inner">
             <a class="brand" th:href="@{/}">Packaged Food Store</a>
 
-            <nav class="site-nav">
-                <a th:href="@{/catalog}">Sản phẩm</a>
-                <a sec:authorize="hasAnyRole('ADMIN', 'STAFF')" th:href="@{/sales}">Bán hàng</a>
-                <a sec:authorize="hasAnyRole('ADMIN', 'STAFF')" th:href="@{/sales/history}">Đơn hàng</a>
-                <a sec:authorize="hasRole('ADMIN')" th:href="@{/inventory}">Quản lý kho</a>
-                <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/accounts}">Tài khoản</a>
+            <nav class="site-nav" aria-label="Thực đơn chính">
+                <a th:href="@{/catalog}"
+                   th:attr="aria-current=${active == 'catalog'} ? 'page'">Sản phẩm</a>
+                <a sec:authorize="hasAnyRole('ADMIN', 'STAFF')" th:href="@{/sales}"
+                   th:attr="aria-current=${active == 'sales'} ? 'page'">Bán hàng</a>
+                <a sec:authorize="hasAnyRole('ADMIN', 'STAFF')" th:href="@{/sales/history}"
+                   th:attr="aria-current=${active == 'orders'} ? 'page'">Đơn hàng</a>
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/inventory}"
+                   th:attr="aria-current=${active == 'inventory'} ? 'page'">Quản lý kho</a>
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/accounts}"
+                   th:attr="aria-current=${active == 'accounts'} ? 'page'">Tài khoản</a>
             </nav>
 
             <div class="account">
                 <a sec:authorize="!isAuthenticated()" th:href="@{/login}">Đăng nhập</a>
 
                 <th:block sec:authorize="isAuthenticated()">
-                    <span sec:authentication="name">username</span>
+                    <span class="muted" sec:authentication="name">username</span>
                     <form th:action="@{/logout}" method="post">
                         <button class="link-button" type="submit">Đăng xuất</button>
                     </form>
@@ -36,5 +45,19 @@
             </div>
         </div>
     </header>
+
+    <!-- Thực đơn con của khu vực kho: th:replace="~{fragments/layout :: inventory-nav('batches')}" -->
+    <nav class="sub-nav" aria-label="Chức năng kho" th:fragment="inventory-nav(active)">
+        <a th:href="@{/inventory}"
+           th:attr="aria-current=${active == 'overview'} ? 'page'">Tổng quan</a>
+        <a th:href="@{/inventory/batches}"
+           th:attr="aria-current=${active == 'batches'} ? 'page'">Lô hàng</a>
+        <a th:href="@{/inventory/import}"
+           th:attr="aria-current=${active == 'import'} ? 'page'">Nhập kho</a>
+        <a th:href="@{/inventory/issue}"
+           th:attr="aria-current=${active == 'issue'} ? 'page'">Xuất kho</a>
+        <a th:href="@{/inventory/issue-history}"
+           th:attr="aria-current=${active == 'history'} ? 'page'">Lịch sử xuất kho</a>
+    </nav>
 </body>
 </html>

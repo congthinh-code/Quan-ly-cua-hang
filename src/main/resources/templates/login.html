@@ -1,36 +1,26 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng nhập | Packaged Food Store</title>
-    <link rel="stylesheet" th:href="@{/resources/css/app.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
 <body>
-    <header class="site-header">
-        <div class="container site-header-inner">
-            <a class="brand" th:href="@{/}">Packaged Food Store</a>
-            <nav>
-                <a th:href="@{/catalog}">Sản phẩm</a>
-            </nav>
-        </div>
-    </header>
+    <header th:replace="~{fragments/layout :: header('')}"></header>
 
     <main class="container">
-        <section class="form-card">
-            <h1>Đăng nhập</h1>
-            <p class="muted">Đăng nhập để sử dụng hệ thống quản lý cửa hàng.</p>
+        <section class="panel form-card login-card">
+            <div>
+                <h1>Đăng nhập</h1>
+                <p class="muted">Đăng nhập để sử dụng hệ thống quản lý cửa hàng.</p>
+            </div>
 
-            <div class="notice error" th:if="${param.error}">
+            <div class="notice error" role="alert" th:if="${param.error}">
                 Tên đăng nhập hoặc mật khẩu không chính xác.
             </div>
 
-            <div class="notice" th:if="${param.logout}">
+            <div class="notice" role="status" th:if="${param.logout}">
                 Bạn đã đăng xuất thành công.
             </div>
 
-            <form th:action="@{/login}" method="post">
-                <div>
+            <form class="stacked" th:action="@{/login}" method="post">
+                <div class="form-group">
                     <label for="username">Tên đăng nhập</label>
                     <input
                         type="text"
@@ -41,7 +31,7 @@
                         required>
                 </div>
 
-                <div>
+                <div class="form-group">
                     <label for="password">Mật khẩu</label>
                     <input
                         type="password"
@@ -52,9 +42,7 @@
                         required>
                 </div>
 
-                <button type="submit" class="button">
-                    Đăng nhập
-                </button>
+                <button type="submit" class="button">Đăng nhập</button>
             </form>
         </section>
     </main>

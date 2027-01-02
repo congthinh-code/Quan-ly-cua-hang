@@ -1,102 +1,67 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Tổng quan kho')}"></head>
-
 <body>
+    <header th:replace="~{fragments/layout :: header('inventory')}"></header>
 
-<header th:replace="~{fragments/layout :: header}"></header>
-
-<main class="container">
-
-    <div class="title-row">
+    <main class="container">
         <div>
             <h1>Tổng quan kho</h1>
             <p class="muted">Theo dõi tình trạng hàng hóa và hạn sử dụng.</p>
         </div>
-    </div>
 
-    <div class="stats-grid">
+        <nav th:replace="~{fragments/layout :: inventory-nav('overview')}"></nav>
 
-        <div class="stat-card">
-            <p class="muted">Tổng số lô hàng</p>
-            <h2 th:text="${totalBatches}">0</h2>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="muted">Tổng số lô hàng</span>
+                <span class="stat-value" th:text="${totalBatches}">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="muted">Tổng tồn kho</span>
+                <span class="stat-value" th:text="${totalRemaining}">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="muted">Số lượng còn hạn</span>
+                <span class="stat-value" th:text="${sellableQuantity}">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="muted">Lô sắp hết hạn (30 ngày)</span>
+                <span class="stat-value" th:text="${expiringBatches}">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="muted">Lô đã hết hạn còn tồn</span>
+                <span class="stat-value" th:text="${expiredBatches}">0</span>
+            </div>
         </div>
 
-        <div class="stat-card">
-            <p class="muted">Tổng tồn kho</p>
-            <h2 th:text="${totalRemaining}">0</h2>
-        </div>
+        <section class="stack">
+            <h2>Tồn kho theo sản phẩm</h2>
 
-        <div class="stat-card">
-            <p class="muted">Số lượng còn hạn</p>
-            <h2 th:text="${sellableQuantity}">0</h2>
-        </div>
-
-        <div class="stat-card">
-            <p class="muted">Lô sắp hết hạn (30 ngày)</p>
-            <h2 th:text="${expiringBatches}">0</h2>
-        </div>
-
-        <div class="stat-card">
-            <p class="muted">Lô đã hết hạn còn tồn</p>
-            <h2 th:text="${expiredBatches}">0</h2>
-        </div>
-
-    </div>
-
-    <section class="inventory-actions">
-        <h2>Chức năng kho</h2>
-
-        <div class="actions">
-            <a class="button" th:href="@{/inventory/batches}">
-                Danh sách lô hàng
-            </a>
-
-            <a class="button" th:href="@{/inventory/import}">
-                Nhập kho
-            </a>
-
-            <a class="button" th:href="@{/inventory/issue}">
-                Xuất kho
-            </a>
-
-            <a class="button" th:href="@{/inventory/issue-history}">
-                Lịch sử xuất kho
-            </a>
-        </div>
-    </section>
-
-    <section>
-        <h2>Tồn kho theo sản phẩm</h2>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mã</th>
-                        <th>Sản phẩm</th>
-                        <th class="number">Tổng tồn kho</th>
-                        <th class="number">Còn hạn</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="row : ${stock}">
-                        <td th:text="${row.code}">SP001</td>
-                        <td th:text="${row.productName}">Tên sản phẩm</td>
-                        <td class="number" th:text="${row.total}">50</td>
-                        <td class="number" th:text="${row.sellable}">45</td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(stock)}">
-                        <td colspan="4" class="empty">Chưa có sản phẩm nào.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-</main>
-
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mã</th>
+                            <th>Sản phẩm</th>
+                            <th class="number">Tổng tồn kho</th>
+                            <th class="number">Còn hạn</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="row : ${stock}">
+                            <td class="nowrap" th:text="${row.code}">SP001</td>
+                            <td class="item-name" th:text="${row.productName}">Tên sản phẩm</td>
+                            <td class="number" th:text="${row.total}">50</td>
+                            <td class="number" th:text="${row.sellable}">45</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(stock)}">
+                            <td colspan="4" class="empty">Chưa có sản phẩm nào.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

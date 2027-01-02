@@ -32,17 +32,20 @@ public class InventoryPageController {
     private final BatchService batchService;
     private final ProductService productService;
     private final SalespointInventoryService inventoryService;
+    private final OrderCodeProvider orderCodeProvider;
 
     public InventoryPageController(
             BatchRepository batchRepository,
             BatchService batchService,
             ProductService productService,
-            SalespointInventoryService inventoryService) {
+            SalespointInventoryService inventoryService,
+            OrderCodeProvider orderCodeProvider) {
 
         this.batchRepository = batchRepository;
         this.batchService = batchService;
         this.productService = productService;
         this.inventoryService = inventoryService;
+        this.orderCodeProvider = orderCodeProvider;
     }
 
     /** Trang tổng quan kho. */
@@ -136,7 +139,14 @@ public class InventoryPageController {
             productService.findById(batch.getProductId())
                 .map(Product::getName)
                 .orElse(null)));
-        model.addAttribute("issues", batchService.findIssuesOfBatch(id));
+
+        Map<String, String> codes = orderCodeProvider.findOrderCodes();
+
+        model.addAttribute("issues", batchService.findIssuesOfBatch(id)
+            .stream()
+            .map(issue -> issue.withNote(
+                shortNote(issue.issueType(), issue.note(), codes)))
+            .toList());
 
         return "inventory/batch-detail";
     }
@@ -254,12 +264,30 @@ public class InventoryPageController {
     @GetMapping("/issue-history")
     public String issues(Model model) {
 
-        model.addAttribute(
-            "issues",
-            batchService.findAllStockIssues()
-        );
+        Map<String, String> codes = orderCodeProvider.findOrderCodes();
+
+        model.addAttribute("issues", batchService.findAllStockIssues()
+            .stream()
+            .map(issue -> issue.withNote(
+                shortNote(issue.issueType(), issue.note(), codes)))
+            .toList());
 
         return "inventory/issues";
+    }
+
+    // Ghi chú phiếu bán hàng kết thúc bằng ID đơn hàng. Khi hiển thị thì thay
+    // bằng mã dễ đọc, dữ liệu đã lưu giữ nguyên nên phiếu cũ cũng hiện đúng.
+    private static String shortNote(
+            String issueType, String note, Map<String, String> codes) {
+
+        if (!"ORDER".equals(issueType) || note == null) {
+            return note;
+        }
+
+        String orderId = note.substring(note.lastIndexOf(' ') + 1);
+        String code = codes.get(orderId);
+
+        return code == null ? note : note.replace(orderId, code);
     }
 
     private String showImportForm(Model model, BatchImportRequest form) {

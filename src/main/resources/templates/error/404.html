@@ -2,13 +2,17 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Không tìm thấy trang')}"></head>
 <body>
-    <header th:replace="~{fragments/layout :: header}"></header>
+    <header th:replace="~{fragments/layout :: header('')}"></header>
 
-    <main class="container narrow">
-        <p class="muted">Lỗi 404</p>
-        <h1>Không tìm thấy trang</h1>
-        <p>Trang này không tồn tại, hoặc sản phẩm đã bị xóa.</p>
-        <p><a class="button" th:href="@{/catalog}">Xem danh sách sản phẩm</a></p>
+    <main class="container">
+        <section class="panel form-card">
+            <div>
+                <p class="muted">Lỗi 404</p>
+                <h1>Không tìm thấy trang</h1>
+            </div>
+            <p>Trang này không tồn tại, hoặc sản phẩm đã bị xóa.</p>
+            <p><a class="button" th:href="@{/catalog}">Xem danh sách sản phẩm</a></p>
+        </section>
     </main>
 </body>
 </html>

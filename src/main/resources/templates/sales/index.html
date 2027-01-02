@@ -1,471 +1,172 @@
-
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-
 <head th:replace="~{fragments/layout :: head('Bán hàng')}"></head>
-
 <body>
+    <header th:replace="~{fragments/layout :: header('sales')}"></header>
 
-<header th:replace="~{fragments/layout :: header}"></header>
-
-<main class="container">
-
-    <h1>BÁN HÀNG</h1>
-
-    <p>Chọn sản phẩm và thêm vào giỏ hàng.</p>
-
-    <!-- Lịch sử đơn hàng -->
-    <a th:href="@{/sales/history}"
-       style="display:inline-block;
-              background-color:#2563eb;
-              color:white;
-              padding:10px 16px;
-              border-radius:5px;
-              text-decoration:none;
-              margin-bottom:15px;">
-
-        Lịch sử đơn hàng
-
-    </a>
-
-    <!-- Thông báo thành công -->
-    <div th:if="${success}"
-         th:text="${success}"
-         style="color:green; margin:10px 0;">
-    </div>
-
-    <!-- Thông báo lỗi -->
-    <div th:if="${error}"
-         th:text="${error}"
-         style="color:red; margin:10px 0;">
-    </div>
-
-    <hr>
-
-    <h2>Danh sách sản phẩm</h2>
-
-    <!-- Tìm kiếm và lọc sản phẩm -->
-    <form th:action="@{/sales}"
-          method="get"
-          style="display:flex;
-                 flex-wrap:wrap;
-                 align-items:flex-end;
-                 gap:15px;
-                 margin-bottom:20px;">
-
-        <!-- Tìm kiếm theo tên -->
+    <main class="container">
         <div>
-
-            <label for="searchName">
-                Tên hoặc mã sản phẩm
-            </label>
-
-            <input type="text"
-                   id="searchName"
-                   name="name"
-                   th:value="${searchName}"
-                   placeholder="Nhập tên hoặc mã..."
-                   style="display:block;
-                          padding:10px;
-                          width:250px;
-                          border:1px solid #ccc;
-                          border-radius:5px;">
-
+            <h1>Bán hàng</h1>
+            <p class="muted">Chọn sản phẩm và thêm vào giỏ hàng.</p>
         </div>
 
-        <!-- Lọc theo danh mục -->
-        <div>
+        <div class="notice" role="status"
+             th:if="${success}" th:text="${success}"></div>
+        <div class="notice error" role="alert"
+             th:if="${error}" th:text="${error}"></div>
 
-            <label for="category">
-                Danh mục
-            </label>
+        <div class="split">
 
-            <select id="category"
-                    name="category"
-                    style="display:block;
-                           padding:10px;
-                           min-width:200px;
-                           border:1px solid #ccc;
-                           border-radius:5px;">
+            <!-- Cột trái: tìm và chọn sản phẩm -->
+            <section class="stack">
+                <form class="panel search" th:action="@{/sales}" method="get">
+                    <label>
+                        Tên hoặc mã sản phẩm
+                        <input type="search" name="name" th:value="${searchName}"
+                               placeholder="Nhập tên hoặc mã">
+                    </label>
 
-                <option value="">
-                    Tất cả danh mục
-                </option>
+                    <label>
+                        Danh mục
+                        <select name="category">
+                            <option value="">Tất cả danh mục</option>
+                            <option th:each="category : ${categories}"
+                                    th:value="${category}"
+                                    th:text="${category}"
+                                    th:selected="${category == selectedCategory}"></option>
+                        </select>
+                    </label>
 
-                <option th:each="category : ${categories}"
-                        th:value="${category}"
-                        th:text="${category}"
-                        th:selected="${category == selectedCategory}">
-                </option>
+                    <button class="button" type="submit">Tìm kiếm</button>
+                    <a th:if="${searchName != '' or selectedCategory != ''}"
+                       th:href="@{/sales}">Bỏ lọc</a>
+                </form>
 
-            </select>
+                <p class="empty" th:if="${#lists.isEmpty(products)}">
+                    Không tìm thấy sản phẩm phù hợp.
+                </p>
 
+                <p class="muted" th:unless="${#lists.isEmpty(products)}"
+                   th:text="|${#lists.size(products)} sản phẩm|">0 sản phẩm</p>
+
+                <div class="table-wrap" th:unless="${#lists.isEmpty(products)}">
+                    <table class="sale-table">
+                        <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th class="number">Giá bán</th>
+                                <th class="number">Còn hàng</th>
+                                <th>Số lượng</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="product : ${products}"
+                                th:with="left=${stock.getOrDefault(product.id.toString(), 0L)}">
+                                <td>
+                                    <a class="item-name" th:href="@{/catalog/{id}(id=${product.id})}"
+                                       th:text="${product.name}">Tên sản phẩm</a>
+                                    <span class="item-note">
+                                        <span th:text="${codes.get(product.id.toString())}">SP001</span>,
+                                        <span th:text="${product.categories.isEmpty()} ? 'Chưa phân loại'
+                                            : ${#strings.listJoin(product.categories.toList(), ', ')}">Danh mục</span>
+                                    </span>
+                                </td>
+
+                                <td class="number"
+                                    th:text="${@salesMoneyFormatter.format(product.price)}">0 đ</td>
+
+                                <!-- Số lượng còn bán được -->
+                                <td class="number" data-label="Còn hàng"
+                                    th:if="${left > 0}" th:text="${left}">0</td>
+                                <td class="number" th:unless="${left > 0}">
+                                    <span class="status-empty">Hết hàng</span>
+                                </td>
+
+                                <td>
+                                    <form class="quantity-form" th:action="@{/sales/cart/add}" method="post">
+                                        <input type="hidden" name="productId" th:value="${product.id}">
+                                        <input type="number" name="quantity" value="1" min="1" required
+                                               th:attr="aria-label=|Số lượng ${product.name}|">
+                                        <button class="button button-secondary button-small"
+                                                type="submit">Thêm vào giỏ</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Cột phải: giỏ hàng và thanh toán -->
+            <section class="panel" id="cart">
+                <div class="cart-line">
+                    <h2>Giỏ hàng</h2>
+                    <span class="muted" th:unless="${#lists.isEmpty(cartItems)}">
+                        Số lượng: <strong th:text="${cartCount}">0</strong>
+                    </span>
+                </div>
+
+                <p class="muted" th:if="${#lists.isEmpty(cartItems)}">Giỏ hàng đang trống.</p>
+
+                <ul class="cart-items" th:unless="${#lists.isEmpty(cartItems)}">
+                    <li th:each="item : ${cartItems}">
+                        <div class="cart-line">
+                            <span class="item-name" th:text="${item.productName}">Tên sản phẩm</span>
+                            <span class="number"
+                                  th:text="${@salesMoneyFormatter.format(item.price)}">0 đ</span>
+                        </div>
+
+                        <div class="cart-line">
+                            <form class="quantity-form" th:action="@{/sales/cart/update}" method="post">
+                                <input type="hidden" name="cartItemId" th:value="${item.id}">
+                                <input type="number" name="quantity"
+                                       th:value="${item.quantity.amount}"
+                                       min="1" step="1" required
+                                       th:attr="aria-label=|Số lượng ${item.productName}|">
+                                <button class="button button-secondary button-small"
+                                        type="submit">Cập nhật</button>
+                            </form>
+
+                            <form th:action="@{/sales/cart/remove}" method="post">
+                                <input type="hidden" name="cartItemId" th:value="${item.id}">
+                                <button class="link-button danger-link" type="submit">Xóa</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+
+                <th:block th:unless="${#lists.isEmpty(cartItems)}">
+                    <div>
+                        <div class="cart-total">
+                            <span>Tổng tiền</span>
+                            <span class="price"
+                                  th:text="${@salesMoneyFormatter.format(cartTotal)}">0 đ</span>
+                        </div>
+                        <p class="muted">Phương thức thanh toán: Tiền mặt</p>
+                    </div>
+
+                    <div class="cart-actions">
+                        <!-- Bán hàng trong một bước -->
+                        <form th:action="@{/sales/sell}" method="post"
+                              onsubmit="return confirm('Bạn xác nhận đã nhận đủ tiền mặt?');">
+                            <button class="button" type="submit">Thu tiền mặt và hoàn tất bán hàng</button>
+                        </form>
+
+                        <!-- Tạo đơn hàng chờ thanh toán -->
+                        <form th:action="@{/sales/checkout}" method="post"
+                              onsubmit="return confirm('Bạn có chắc chắn muốn tạo đơn hàng này không?');">
+                            <button class="button button-secondary" type="submit">Tạo đơn chờ thanh toán</button>
+                        </form>
+
+                        <!-- Xóa toàn bộ giỏ hàng -->
+                        <form class="cart-actions" th:action="@{/sales/cart/clear}" method="post"
+                              onsubmit="return confirm('Bạn có chắc chắn muốn xóa toàn bộ giỏ hàng không?');">
+                            <button class="link-button danger-link" type="submit">Xóa toàn bộ giỏ hàng</button>
+                        </form>
+                    </div>
+                </th:block>
+            </section>
         </div>
-
-        <!-- Nút tìm kiếm -->
-        <button type="submit"
-                style="background-color:#2563eb;
-                       color:white;
-                       border:none;
-                       padding:10px 18px;
-                       border-radius:5px;
-                       cursor:pointer;">
-
-            Tìm kiếm
-
-        </button>
-
-        <!-- Đặt lại bộ lọc -->
-        <a th:href="@{/sales}"
-           style="display:inline-block;
-                  background-color:#6b7280;
-                  color:white;
-                  padding:10px 18px;
-                  border-radius:5px;
-                  text-decoration:none;">
-
-            Đặt lại
-
-        </a>
-
-    </form>
-
-    <!-- Số lượng kết quả tìm kiếm -->
-    <p>
-
-        Tìm thấy
-
-        <strong th:text="${#lists.size(products)}">0</strong>
-
-        sản phẩm.
-
-    </p>
-
-    <!-- Không tìm thấy sản phẩm -->
-    <div th:if="${#lists.isEmpty(products)}"
-         style="padding:15px;
-                background-color:#f3f4f6;
-                border-radius:5px;
-                margin-bottom:15px;">
-
-        Không tìm thấy sản phẩm phù hợp.
-
-    </div>
-
-    <!-- Danh sách sản phẩm -->
-    <table th:unless="${#lists.isEmpty(products)}"
-           style="width:100%; border-collapse:collapse;">
-
-        <thead>
-
-            <tr>
-                <th style="text-align:left;">Mã</th>
-                <th style="text-align:left;">Tên sản phẩm</th>
-                <th>Giá bán</th>
-                <th>Danh mục</th>
-                <th>Còn hàng</th>
-                <th>Chọn số lượng</th>
-                <th>Thao tác</th>
-            </tr>
-
-        </thead>
-
-        <tbody>
-
-            <tr th:each="product : ${products}">
-
-                <!-- Mã sản phẩm -->
-                <td th:text="${codes.get(product.id.toString())}"></td>
-
-                <!-- Tên sản phẩm -->
-                <td th:text="${product.name}"></td>
-
-                <!-- Giá bán đã định dạng -->
-                <td th:text="${@salesMoneyFormatter.format(product.price)}">
-                </td>
-
-                <!-- Danh mục sản phẩm -->
-                <td>
-
-                    <span th:if="${product.categories.isEmpty()}">
-                        Chưa phân loại
-                    </span>
-
-                    <span th:unless="${product.categories.isEmpty()}"
-                          th:text="${#strings.listJoin(product.categories.toList(), ', ')}">
-                    </span>
-
-                </td>
-
-                <!-- Số lượng còn bán được -->
-                <td th:with="left=${stock.getOrDefault(product.id.toString(), 0L)}"
-                    th:text="${left > 0 ? left : 'Hết hàng'}">
-                </td>
-
-                <td>
-
-                    <!-- Thêm sản phẩm vào giỏ hàng -->
-                    <form th:action="@{/sales/cart/add}"
-                          method="post">
-
-                        <input type="hidden"
-                               th:name="${_csrf.parameterName}"
-                               th:value="${_csrf.token}">
-
-                        <input type="hidden"
-                               name="productId"
-                               th:value="${product.id}">
-
-                       <div style="display:flex;
-            align-items:center;
-            gap:12px;
-            white-space:nowrap;">
-
-    <input type="number"
-           name="quantity"
-           value="1"
-           min="1"
-           required
-           style="width:55px;
-                  height:34px;
-                  padding:4px 6px;
-                  box-sizing:border-box;
-                  border:1px solid #ccc;
-                  border-radius:5px;
-                  font-size:14px;">
-
-    <button type="submit"
-            style="height:34px;
-                   padding:0 14px;
-                   margin-left:4px;
-                   background-color:#2563eb;
-                   color:white;
-                   border:none;
-                   border-radius:5px;
-                   cursor:pointer;
-                   font-size:14px;">
-        Thêm vào giỏ
-    </button>
-
-</div>
-
-                    </form>
-
-                </td>
-
-                <!-- Xem chi tiết sản phẩm -->
-                <td>
-
-                    <a th:href="@{/catalog/{id}(id=${product.id})}">
-                        Chi tiết
-                    </a>
-
-                </td>
-
-            </tr>
-
-        </tbody>
-
-    </table>
-
-    <hr>
-
-    <h2>Giỏ hàng</h2>
-
-    <p>
-
-        Số lượng sản phẩm:
-
-        <strong th:text="${cartCount}">0</strong>
-
-    </p>
-
-    <div th:if="${#lists.isEmpty(cartItems)}">
-        Giỏ hàng đang trống.
-    </div>
-
-    <table th:unless="${#lists.isEmpty(cartItems)}"
-           style="width:100%; border-collapse:collapse;">
-
-        <thead>
-
-            <tr>
-                <th style="text-align:left;">Sản phẩm</th>
-                <th>Số lượng</th>
-                <th>Thành tiền</th>
-                <th>Thao tác</th>
-            </tr>
-
-        </thead>
-
-        <tbody>
-
-            <tr th:each="item : ${cartItems}">
-
-                <!-- Tên sản phẩm -->
-                <td th:text="${item.productName}"></td>
-
-                <!-- Cập nhật số lượng sản phẩm -->
-                <td>
-
-                    <form th:action="@{/sales/cart/update}"
-                          method="post"
-                          style="display:flex;
-                                 align-items:center;
-                                 gap:8px;">
-
-                        <input type="hidden"
-                               th:name="${_csrf.parameterName}"
-                               th:value="${_csrf.token}">
-
-                        <input type="hidden"
-                               name="cartItemId"
-                               th:value="${item.id}">
-
-                        <input type="number"
-                               name="quantity"
-                               th:value="${item.quantity.amount}"
-                               min="1"
-                               step="1"
-                               required
-                               style="width:70px;
-                                      padding:6px;">
-
-                        <button type="submit"
-                                style="background-color:#2563eb;
-                                       color:white;
-                                       border:none;
-                                       padding:8px 12px;
-                                       border-radius:4px;
-                                       cursor:pointer;">
-
-                            Cập nhật
-
-                        </button>
-
-                    </form>
-
-                </td>
-
-                <!-- Thành tiền đã định dạng -->
-                <td th:text="${@salesMoneyFormatter.format(item.price)}">
-                </td>
-
-                <!-- Xóa sản phẩm -->
-                <td>
-
-                    <form th:action="@{/sales/cart/remove}"
-                          method="post">
-
-                        <input type="hidden"
-                               th:name="${_csrf.parameterName}"
-                               th:value="${_csrf.token}">
-
-                        <input type="hidden"
-                               name="cartItemId"
-                               th:value="${item.id}">
-
-                        <button type="submit">
-                            Xóa
-                        </button>
-
-                    </form>
-
-                </td>
-
-            </tr>
-
-        </tbody>
-
-    </table>
-
-    <!-- Thông tin đơn hàng -->
-    <div th:unless="${#lists.isEmpty(cartItems)}">
-
-        <hr>
-
-        <h3>
-
-            Tổng tiền:
-
-            <span th:text="${@salesMoneyFormatter.format(cartTotal)}">
-            </span>
-
-        </h3>
-
-        <p>
-
-            Phương thức thanh toán:
-
-            <strong>Tiền mặt</strong>
-
-        </p>
-
-        <!-- Bán hàng trong một bước -->
-        <form th:action="@{/sales/sell}"
-              method="post"
-              style="margin-bottom:10px;"
-              onsubmit="return confirm('Bạn xác nhận đã nhận đủ tiền mặt?');">
-
-            <button type="submit"
-                    style="background:#198754;
-                           color:white;
-                           padding:10px 20px;
-                           border:none;
-                           border-radius:5px;
-                           cursor:pointer;">
-
-                Thu tiền mặt và hoàn tất bán hàng
-
-            </button>
-
-        </form>
-
-        <!-- Tạo đơn hàng chờ thanh toán -->
-        <form th:action="@{/sales/checkout}"
-              method="post"
-              onsubmit="return confirm('Bạn có chắc chắn muốn tạo đơn hàng này không?');">
-
-            <input type="hidden"
-                   th:name="${_csrf.parameterName}"
-                   th:value="${_csrf.token}">
-
-            <button type="submit"
-                    style="background:#6b7280;
-                           color:white;
-                           padding:10px 20px;
-                           border:none;
-                           border-radius:5px;
-                           cursor:pointer;">
-
-                Tạo đơn chờ thanh toán
-
-            </button>
-
-        </form>
-
-        <!-- Xóa toàn bộ giỏ hàng -->
-        <form th:action="@{/sales/cart/clear}"
-              method="post"
-              style="margin-top:10px;"
-              onsubmit="return confirm('Bạn có chắc chắn muốn xóa toàn bộ giỏ hàng không?');">
-
-            <input type="hidden"
-                   th:name="${_csrf.parameterName}"
-                   th:value="${_csrf.token}">
-
-            <button type="submit">
-
-                Xóa toàn bộ giỏ hàng
-
-            </button>
-
-        </form>
-
-    </div>
-
-</main>
-
+    </main>
 </body>
-
 </html>

@@ -211,7 +211,8 @@ public class SalesController {
             redirectAttributes.addFlashAttribute(
                 "success",
                 "Tạo đơn hàng thành công. Mã đơn hàng: "
-                    + order.getId()
+                    + salesService.findOrderCodes()
+                        .get(order.getId().toString())
             );
 
         } catch (RuntimeException ex) {

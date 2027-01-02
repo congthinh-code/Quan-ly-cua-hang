@@ -1,124 +1,116 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-
 <head th:replace="~{fragments/layout :: head('Chi tiết lô hàng')}"></head>
-
 <body>
+    <header th:replace="~{fragments/layout :: header('inventory')}"></header>
 
-<header th:replace="~{fragments/layout :: header}"></header>
+    <main class="container">
+        <div>
+            <a class="back-link" th:href="@{/inventory/batches}">Quay lại danh sách lô hàng</a>
+            <h1 th:text="|Lô ${batch.batchCode}|">Lô LOT-001</h1>
+        </div>
 
-<main class="container">
+        <nav th:replace="~{fragments/layout :: inventory-nav('batches')}"></nav>
 
-    <p><a th:href="@{/inventory/batches}">Quay lại danh sách lô hàng</a></p>
+        <div class="notice" role="status"
+             th:if="${message}" th:text="${message}"></div>
+        <div class="notice error" role="alert"
+             th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-    <h1 th:text="|Lô ${batch.batchCode}|">Lô LOT-001</h1>
+        <section class="panel">
+            <h2>Thông tin lô hàng</h2>
+            <dl class="facts">
+                <div>
+                    <dt>Sản phẩm</dt>
+                    <dd th:text="${batch.productName}">Tên sản phẩm</dd>
+                </div>
+                <div>
+                    <dt>Ngày nhập</dt>
+                    <dd th:text="${#temporals.format(batch.importDate, 'dd/MM/yyyy')}">24/12/2026</dd>
+                </div>
+                <div>
+                    <dt>Ngày sản xuất</dt>
+                    <dd th:text="${#temporals.format(batch.manufactureDate, 'dd/MM/yyyy')}">20/12/2026</dd>
+                </div>
+                <div>
+                    <dt>Hạn sử dụng</dt>
+                    <dd th:text="${#temporals.format(batch.expiryDate, 'dd/MM/yyyy')}">20/06/2027</dd>
+                </div>
+                <div>
+                    <dt>Số lượng nhập</dt>
+                    <dd th:text="${batch.importedQuantity}">100</dd>
+                </div>
+                <div>
+                    <dt>Số lượng còn</dt>
+                    <dd th:text="${batch.remainingQuantity}">70</dd>
+                </div>
+                <div>
+                    <dt>Tình trạng</dt>
+                    <dd>
+                        <th:block th:with="today=${T(java.time.LocalDate).now()}">
+                            <span class="status-empty"
+                                  th:if="${batch.remainingQuantity == 0}">Đã hết hàng</span>
+                            <span class="status-expired"
+                                  th:if="${batch.remainingQuantity > 0 and batch.expiryDate.isBefore(today)}">Đã hết hạn</span>
+                            <span class="status-warning"
+                                  th:if="${batch.remainingQuantity > 0 and !batch.expiryDate.isBefore(today) and !batch.expiryDate.isAfter(today.plusDays(30))}">Sắp hết hạn</span>
+                            <span class="status-normal"
+                                  th:if="${batch.remainingQuantity > 0 and batch.expiryDate.isAfter(today.plusDays(30))}">Còn hạn</span>
+                        </th:block>
+                    </dd>
+                </div>
+            </dl>
+        </section>
 
-    <div th:if="${message}" class="notice" role="status"
-         th:text="${message}"></div>
-
-    <div th:if="${errorMessage}" class="notice error" role="alert"
-         th:text="${errorMessage}"></div>
-
-    <table>
-        <tbody>
-            <tr>
-                <th>Sản phẩm</th>
-                <td th:text="${batch.productName}">Tên sản phẩm</td>
-            </tr>
-            <tr>
-                <th>Ngày nhập</th>
-                <td th:text="${#temporals.format(batch.importDate, 'dd/MM/yyyy')}">24/12/2026</td>
-            </tr>
-            <tr>
-                <th>Ngày sản xuất</th>
-                <td th:text="${#temporals.format(batch.manufactureDate, 'dd/MM/yyyy')}">20/12/2026</td>
-            </tr>
-            <tr>
-                <th>Hạn sử dụng</th>
-                <td th:text="${#temporals.format(batch.expiryDate, 'dd/MM/yyyy')}">20/06/2027</td>
-            </tr>
-            <tr>
-                <th>Số lượng nhập</th>
-                <td th:text="${batch.importedQuantity}">100</td>
-            </tr>
-            <tr>
-                <th>Số lượng còn</th>
-                <td th:text="${batch.remainingQuantity}">70</td>
-            </tr>
-            <tr>
-                <th>Tình trạng</th>
-                <td>
-                        <span class="status-expired"
-                              th:if="${batch.remainingQuantity > 0 and batch.expiryDate.isBefore(T(java.time.LocalDate).now())}">
-                            Đã hết hạn
-                        </span>
-
-                        <span class="status-warning"
-                              th:if="${batch.remainingQuantity > 0 and !batch.expiryDate.isBefore(T(java.time.LocalDate).now()) and !batch.expiryDate.isAfter(T(java.time.LocalDate).now().plusDays(30))}">
-                            Sắp hết hạn
-                        </span>
-
-                        <span class="status-normal"
-                              th:if="${batch.remainingQuantity > 0 and batch.expiryDate.isAfter(T(java.time.LocalDate).now().plusDays(30))}">
-                            Còn hạn
-                        </span>
-
-                        <span class="status-empty"
-                              th:if="${batch.remainingQuantity == 0}">
-                            Đã hết hàng
-                        </span>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-
-    <section th:if="${batch.disposable()}">
-        <h2>Xuất hủy hàng hết hạn</h2>
-        <p>Toàn bộ số hàng còn lại của lô sẽ được xuất khỏi kho.
-           Thao tác này không thể hoàn tác.</p>
-
-        <form class="stacked" method="post"
-              th:action="@{/inventory/batches/{id}/dispose(id=${batch.id})}">
-            <label>
-                Ghi chú
-                <input type="text" name="note" maxlength="500"
-                       placeholder="Không bắt buộc">
-            </label>
-            <div class="actions">
-                <button class="button danger" type="submit">Xuất hủy lô này</button>
+        <section class="panel" th:if="${batch.disposable()}">
+            <div>
+                <h2>Xuất hủy hàng hết hạn</h2>
+                <p class="muted">Toàn bộ số hàng còn lại của lô sẽ được xuất khỏi kho.
+                   Thao tác này không thể hoàn tác.</p>
             </div>
-        </form>
-    </section>
 
-    <h2>Lịch sử xuất từ lô này</h2>
+            <form class="search" method="post"
+                  th:action="@{/inventory/batches/{id}/dispose(id=${batch.id})}">
+                <label>
+                    Ghi chú
+                    <input type="text" name="note" maxlength="500"
+                           placeholder="Không bắt buộc">
+                </label>
+                <button class="button danger" type="submit">Xuất hủy lô này</button>
+            </form>
+        </section>
 
-    <p class="empty" th:if="${issues.isEmpty()}">Chưa xuất hàng từ lô này.</p>
+        <section class="stack">
+            <h2>Lịch sử xuất từ lô này</h2>
 
-    <div class="table-wrap" th:unless="${issues.isEmpty()}">
-        <table>
-            <thead>
-                <tr>
-                    <th>Mã phiếu</th>
-                    <th>Ngày xuất</th>
-                    <th>Loại xuất</th>
-                    <th>Ghi chú</th>
-                    <th class="number">Số lượng</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="issue : ${issues}">
-                    <td th:text="${issue.issueCode}">PX-001</td>
-                    <td th:text="${#temporals.format(issue.issueDate, 'dd/MM/yyyy HH:mm')}">24/12/2026</td>
-                    <td th:text="${issue.issueType == 'ORDER' ? 'Bán hàng'
-                            : (issue.issueType == 'DISPOSAL' ? 'Xuất hủy' : 'Thủ công')}">Thủ công</td>
-                    <td th:text="${issue.note}">Ghi chú</td>
-                    <td class="number" th:text="${issue.quantity}">30</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+            <p class="empty" th:if="${issues.isEmpty()}">Chưa xuất hàng từ lô này.</p>
 
-</main>
-
+            <div class="table-wrap" th:unless="${issues.isEmpty()}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mã phiếu</th>
+                            <th>Ngày xuất</th>
+                            <th>Loại xuất</th>
+                            <th>Ghi chú</th>
+                            <th class="number">Số lượng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="issue : ${issues}">
+                            <td class="nowrap" th:text="${issue.issueCode}">PX-001</td>
+                            <td class="nowrap"
+                                th:text="${#temporals.format(issue.issueDate, 'dd/MM/yyyy HH:mm')}">24/12/2026</td>
+                            <td class="nowrap"
+                                th:text="${issue.issueType == 'ORDER' ? 'Bán hàng'
+                                    : (issue.issueType == 'DISPOSAL' ? 'Xuất hủy' : 'Thủ công')}">Thủ công</td>
+                            <td th:text="${issue.note}">Ghi chú</td>
+                            <td class="number" th:text="${issue.quantity}">30</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

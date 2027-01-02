@@ -3,36 +3,57 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
 <body>
-    <header th:replace="~{fragments/layout :: header}"></header>
+    <header th:replace="~{fragments/layout :: header('')}"></header>
 
     <main class="container">
-        <h1>Hệ thống quản lý cửa hàng thực phẩm đóng gói</h1>
+        <div class="title-row">
+            <div>
+                <h1>Hệ thống quản lý cửa hàng thực phẩm đóng gói</h1>
 
-        <!-- Chưa đăng nhập -->
-        <p th:if="${username == null}">
-            Bạn chưa đăng nhập.
-            <a th:href="@{/login}">Đăng nhập</a>
-        </p>
+                <!-- Chưa đăng nhập -->
+                <p class="muted" th:if="${username == null}">
+                    Bạn chưa đăng nhập. Khách có thể xem danh sách sản phẩm.
+                </p>
 
-        <!-- Đã đăng nhập -->
-        <div th:if="${username != null}">
-            <p>
-                Xin chào,
-                <strong th:text="${username}">username</strong>
-            </p>
+                <!-- Đã đăng nhập -->
+                <p class="muted" th:if="${username != null}">
+                    Xin chào, <strong th:text="${username}">username</strong>.
+                    Vai trò:
+                    <strong th:if="${roles.contains('ADMIN')}">Quản lý cửa hàng</strong>
+                    <strong th:unless="${roles.contains('ADMIN')}"
+                            th:if="${roles.contains('STAFF')}">Nhân viên bán hàng</strong>
+                    (<span th:text="${#strings.listJoin(roles, ', ')}">role</span>)
+                </p>
+            </div>
 
-            <p>
-                Vai trò:
-                <strong th:text="${#strings.listJoin(roles, ', ')}">role</strong>
-            </p>
+            <a class="button" th:if="${username == null}" th:href="@{/login}">Đăng nhập</a>
         </div>
 
-        <div class="actions">
-            <a class="button" th:href="@{/catalog}">Xem sản phẩm</a>
-            <a class="button" sec:authorize="hasAnyRole('ADMIN', 'STAFF')"
-               th:href="@{/sales}">Bán hàng</a>
-            <a class="button" sec:authorize="hasRole('ADMIN')"
-               th:href="@{/inventory}">Quản lý kho</a>
+        <div class="link-grid">
+            <a class="link-card" sec:authorize="hasAnyRole('ADMIN', 'STAFF')"
+               th:href="@{/sales}">
+                <strong>Bán hàng</strong>
+                <span class="muted">Chọn sản phẩm, lập giỏ hàng và thu tiền</span>
+            </a>
+            <a class="link-card" sec:authorize="hasAnyRole('ADMIN', 'STAFF')"
+               th:href="@{/sales/history}">
+                <strong>Đơn hàng</strong>
+                <span class="muted">Xem lại đơn, thanh toán hoặc hủy đơn chờ</span>
+            </a>
+            <a class="link-card" th:href="@{/catalog}">
+                <strong>Sản phẩm</strong>
+                <span class="muted">Tra cứu giá, quy cách và danh mục</span>
+            </a>
+            <a class="link-card" sec:authorize="hasRole('ADMIN')"
+               th:href="@{/inventory}">
+                <strong>Quản lý kho</strong>
+                <span class="muted">Theo dõi tồn kho, lô hàng và hạn sử dụng</span>
+            </a>
+            <a class="link-card" sec:authorize="hasRole('ADMIN')"
+               th:href="@{/admin/accounts}">
+                <strong>Tài khoản</strong>
+                <span class="muted">Tạo, khóa và mở khóa nhân viên bán hàng</span>
+            </a>
         </div>
     </main>
 </body>
