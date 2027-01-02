@@ -418,9 +418,12 @@ public class SalesService {
         return order;
     }
 
-    // Mã dễ đọc DH-001, DH-002... theo thứ tự tạo đơn, tra theo ID đơn hàng.
-    // Đánh số trên mọi đơn để quản lý và nhân viên thấy cùng một mã.
-    private Map<String, String> orderCodes() {
+    /**
+     * Mã dễ đọc DH-001, DH-002... theo thứ tự tạo đơn, tra theo ID đơn hàng.
+     * Đánh số trên mọi đơn để quản lý và nhân viên thấy cùng một mã.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, String> findOrderCodes() {
 
         List<Order> orders = orderManagement.findAll(Pageable.unpaged())
             .stream()
@@ -465,7 +468,7 @@ public class SalesService {
             ? orderManagement.findAll(Pageable.unpaged())
             : orderManagement.findBy(userAccount);
 
-        Map<String, String> orderCodes = orderCodes();
+        Map<String, String> orderCodes = findOrderCodes();
 
         return orders
             .stream()
@@ -553,7 +556,7 @@ public class SalesService {
 
             // Mã đơn hàng
             order.getId().toString(),
-            orderCodes().get(order.getId().toString()),
+            findOrderCodes().get(order.getId().toString()),
 
             // Người đặt hàng
             customerOf(order),

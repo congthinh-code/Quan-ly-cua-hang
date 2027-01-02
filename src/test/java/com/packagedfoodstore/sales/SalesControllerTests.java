@@ -72,6 +72,9 @@ class SalesControllerTests {
     private BatchService batchService;
 
     @Autowired
+    private SalesService salesService;
+
+    @Autowired
     private StockIssueRepository stockIssueRepository;
 
     @Autowired
@@ -266,6 +269,32 @@ class SalesControllerTests {
         addBatch(5);
         act(orderId, "complete", admin())
             .andExpect(flash().attributeExists("success"));
+    }
+
+    // Trang kho hiện mã dễ đọc, dữ liệu đã lưu vẫn giữ ID đầy đủ
+    @Test
+    void stockIssuePagesShowShortOrderCode() throws Exception {
+        var orderId = order(admin(), 1);
+        act(orderId, "pay", admin());
+        act(orderId, "complete", admin());
+
+        var code = salesService.findOrderCodes().get(orderId);
+
+        for (var page : List.of(
+                "/inventory/issue-history",
+                "/inventory/batches/" + batch.getId() + "/detail")) {
+
+            mockMvc.perform(get(page).with(admin()).accept("text/html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString("cho đơn hàng " + code + "<")))
+                .andExpect(content().string(not(containsString(orderId))));
+        }
+
+        assertThat(stockIssueRepository.existsByOrderId(orderId)).isTrue();
+        assertThat(batchService.findIssuesOfBatch(batch.getId()))
+            .singleElement()
+            .satisfies(issue -> assertThat(issue.note()).endsWith(orderId));
     }
 
     @Test
@@ -529,7 +558,7 @@ class SalesControllerTests {
                 .with(account).with(csrf()));
     }
 
-    // Tạo một đơn và trả về mã đơn
+    // Tạo một đơn và trả về ID đơn hàng, tra từ mã DH-... trong thông báo
     private String order(RequestPostProcessor account, long quantity)
             throws Exception {
 
@@ -540,7 +569,13 @@ class SalesControllerTests {
             .andExpect(flash().attributeExists("success"))
             .andReturn().getFlashMap().get("success");
 
-        return message.substring(message.lastIndexOf(' ') + 1);
+        var code = message.substring(message.lastIndexOf(' ') + 1);
+        assertThat(code).matches("DH-\\d{3,}");
+
+        return salesService.findOrderCodes().entrySet().stream()
+            .filter(entry -> entry.getValue().equals(code))
+            .findFirst().orElseThrow()
+            .getKey();
     }
 
     private ResultActions act(

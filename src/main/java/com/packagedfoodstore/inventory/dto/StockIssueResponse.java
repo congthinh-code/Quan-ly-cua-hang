@@ -11,4 +11,10 @@ public record StockIssueResponse(
         String issueType,
         String note,
         List<StockIssueDetailResponse> details) {
+
+    /** Bản sao với ghi chú khác, để hiển thị. */
+    public StockIssueResponse withNote(String newNote) {
+        return new StockIssueResponse(
+            id, issueCode, issueDate, issueType, newNote, details);
+    }
 }
