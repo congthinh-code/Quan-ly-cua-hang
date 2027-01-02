@@ -1,127 +1,83 @@
-
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Nhập kho')}"></head>
-
 <body>
+    <header th:replace="~{fragments/layout :: header('inventory')}"></header>
 
-<header th:replace="~{fragments/layout :: header}"></header>
-
-<main class="container">
-
-    <div class="title-row">
+    <main class="container">
         <div>
             <h1>Nhập kho</h1>
             <p class="muted">Thêm lô hàng mới vào kho.</p>
         </div>
-        <a th:href="@{/inventory/batches}" class="button button-secondary">
-            Quay lại
-        </a>
-    </div>
 
-    <div class="form-card">
+        <nav th:replace="~{fragments/layout :: inventory-nav('import')}"></nav>
 
-        <div th:if="${errorMessage}" class="notice error"
-             th:text="${errorMessage}"></div>
+        <section class="panel form-card">
+            <div class="notice error" role="alert"
+                 th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-        <form id="importForm" th:action="@{/inventory/import}" method="post">
+            <form id="importForm" class="stacked" th:action="@{/inventory/import}" method="post">
+                <div class="form-group">
+                    <label for="productId">Sản phẩm</label>
+                    <select id="productId" name="productId" required>
+                        <option value="">-- Chọn sản phẩm --</option>
+                        <option th:each="product : ${products}"
+                                th:value="${product.id}"
+                                th:selected="${product.id.toString() == form.productId}"
+                                th:text="${product.name}"></option>
+                    </select>
+                </div>
 
-            <div class="form-group">
-                <label for="productId">Sản phẩm</label>
-                <select id="productId" name="productId" required>
-                    <option value="">-- Chọn sản phẩm --</option>
-                    <option th:each="product : ${products}"
-                            th:value="${product.id}"
-                            th:selected="${product.id.toString() == form.productId}"
-                            th:text="${product.name}">
-                    </option>
-                </select>
-            </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="batchCode">Mã lô hàng</label>
+                        <input type="text" id="batchCode" name="batchCode"
+                               th:value="${form.batchCode}"
+                               maxlength="50"
+                               placeholder="Ví dụ: COSY-LOT-003"
+                               required>
+                    </div>
 
-            <div class="form-group">
-                <label for="batchCode">Mã lô hàng</label>
-                <input type="text"
-                       id="batchCode"
-                       name="batchCode"
-                       th:value="${form.batchCode}"
-                       maxlength="50"
-                       placeholder="Ví dụ: COSY-LOT-003"
-                       required>
-            </div>
+                    <div class="form-group">
+                        <label for="quantity">Số lượng nhập</label>
+                        <input type="number" id="quantity" name="quantity"
+                               th:value="${form.quantity > 0 ? form.quantity : ''}"
+                               min="1" step="1"
+                               placeholder="Nhập số lượng"
+                               required>
+                    </div>
+                </div>
 
-            <div class="form-group">
-                <label for="importDateDisplay">Ngày nhập kho</label>
-                <input type="text"
-                       id="importDateDisplay"
-                       autocomplete="off"
-                       inputmode="numeric"
-                       maxlength="10"
-                       required>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="importDateDisplay">Ngày nhập kho</label>
+                        <input type="text" id="importDateDisplay"
+                               autocomplete="off" inputmode="numeric" maxlength="10" required>
+                        <input type="hidden" id="importDate" name="importDate" th:value="${form.importDate}">
+                    </div>
 
-                <input type="hidden"
-                       id="importDate"
-                       name="importDate"
-                       th:value="${form.importDate}">
-            </div>
+                    <div class="form-group">
+                        <label for="manufactureDateDisplay">Ngày sản xuất</label>
+                        <input type="text" id="manufactureDateDisplay"
+                               autocomplete="off" inputmode="numeric" maxlength="10" required>
+                        <input type="hidden" id="manufactureDate" name="manufactureDate" th:value="${form.manufactureDate}">
+                    </div>
 
-            <div class="form-group">
-                <label for="manufactureDateDisplay">Ngày sản xuất</label>
-                <input type="text"
-                       id="manufactureDateDisplay"
-                       autocomplete="off"
-                       inputmode="numeric"
-                       maxlength="10"
-                       required>
+                    <div class="form-group">
+                        <label for="expiryDateDisplay">Ngày hết hạn</label>
+                        <input type="text" id="expiryDateDisplay"
+                               autocomplete="off" inputmode="numeric" maxlength="10" required>
+                        <input type="hidden" id="expiryDate" name="expiryDate" th:value="${form.expiryDate}">
+                    </div>
+                </div>
 
-                <input type="hidden"
-                       id="manufactureDate"
-                       name="manufactureDate"
-                       th:value="${form.manufactureDate}">
-            </div>
-
-            <div class="form-group">
-                <label for="expiryDateDisplay">Ngày hết hạn</label>
-                <input type="text"
-                       id="expiryDateDisplay"
-                       autocomplete="off"
-                       inputmode="numeric"
-                       maxlength="10"
-                       required>
-
-                <input type="hidden"
-                       id="expiryDate"
-                       name="expiryDate"
-                       th:value="${form.expiryDate}">
-            </div>
-
-            <div class="form-group">
-                <label for="quantity">Số lượng nhập</label>
-                <input type="number"
-                       id="quantity"
-                       name="quantity"
-                       th:value="${form.quantity > 0 ? form.quantity : ''}"
-                       min="1"
-                       step="1"
-                       placeholder="Nhập số lượng"
-                       required>
-            </div>
-
-            <div class="actions">
-                <button type="submit" class="button">
-                    Xác nhận nhập kho
-                </button>
-
-                <a th:href="@{/inventory}" class="button button-secondary">
-                    Hủy
-                </a>
-            </div>
-
-        </form>
-    </div>
-
-</main>
+                <div class="actions">
+                    <button class="button" type="submit">Xác nhận nhập kho</button>
+                    <a class="button button-secondary" th:href="@{/inventory}">Hủy</a>
+                </div>
+            </form>
+        </section>
+    </main>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -474,6 +430,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 </script>
-
 </body>
 </html>

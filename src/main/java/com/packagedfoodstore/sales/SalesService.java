@@ -418,6 +418,26 @@ public class SalesService {
         return order;
     }
 
+    // Mã dễ đọc DH-001, DH-002... theo thứ tự tạo đơn, tra theo ID đơn hàng.
+    // Đánh số trên mọi đơn để quản lý và nhân viên thấy cùng một mã.
+    private Map<String, String> orderCodes() {
+
+        List<Order> orders = orderManagement.findAll(Pageable.unpaged())
+            .stream()
+            .sorted(Comparator.comparing(Order::getDateCreated)
+                .thenComparing(order -> order.getId().toString()))
+            .toList();
+
+        Map<String, String> codes = new TreeMap<>();
+
+        for (Order order : orders) {
+            codes.put(order.getId().toString(),
+                String.format("DH-%03d", codes.size() + 1));
+        }
+
+        return codes;
+    }
+
     // Tên đăng nhập của người đặt hàng
     private String customerOf(Order order) {
 
@@ -445,6 +465,8 @@ public class SalesService {
             ? orderManagement.findAll(Pageable.unpaged())
             : orderManagement.findBy(userAccount);
 
+        Map<String, String> orderCodes = orderCodes();
+
         return orders
             .stream()
             .sorted(
@@ -455,6 +477,7 @@ public class SalesService {
 
                 // Mã đơn hàng
                 order.getId().toString(),
+                orderCodes.get(order.getId().toString()),
 
                 // Người đặt hàng
                 customerOf(order),
@@ -530,6 +553,7 @@ public class SalesService {
 
             // Mã đơn hàng
             order.getId().toString(),
+            orderCodes().get(order.getId().toString()),
 
             // Người đặt hàng
             customerOf(order),

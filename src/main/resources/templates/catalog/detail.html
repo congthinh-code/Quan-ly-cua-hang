@@ -3,51 +3,67 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head(${product.name})}"></head>
 <body>
-    <header th:replace="~{fragments/layout :: header}"></header>
+    <header th:replace="~{fragments/layout :: header('catalog')}"></header>
 
     <main class="container">
-        <p><a th:href="@{/catalog}">Quay lại danh sách</a></p>
+        <div class="title-row">
+            <div>
+                <a class="back-link" th:href="@{/catalog}">Quay lại danh sách</a>
+                <h1 th:text="${product.name}">Tên sản phẩm</h1>
+            </div>
+
+            <div class="actions" sec:authorize="hasRole('ADMIN')">
+                <a class="button"
+                   th:href="@{/admin/products/{id}/edit(id=${product.id})}">Sửa</a>
+                <form method="post" th:if="${product.active}"
+                      th:action="@{/admin/products/{id}/discontinue(id=${product.id})}">
+                    <button class="button button-secondary" type="submit">Ngừng kinh doanh</button>
+                </form>
+                <form method="post" th:unless="${product.active}"
+                      th:action="@{/admin/products/{id}/resume(id=${product.id})}">
+                    <button class="button button-secondary" type="submit">Bán lại</button>
+                </form>
+                <a class="danger-link"
+                   th:href="@{/admin/products/{id}/delete(id=${product.id})}">Xóa</a>
+            </div>
+        </div>
 
         <p class="notice" role="status"
            th:if="${message}" th:text="${message}">Đã lưu</p>
 
-        <h1 th:text="${product.name}">Tên sản phẩm</h1>
+        <section class="panel">
+            <div class="actions">
+                <p class="price"
+                   th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</p>
+                <span class="status-empty" th:unless="${product.active}">Ngừng kinh doanh</span>
+            </div>
 
-        <p th:unless="${product.active}">
-            <span class="status-empty">Ngừng kinh doanh</span>
-        </p>
-
-        <p class="price"
-           th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</p>
-
-        <p th:if="${product.saleUnit}">Đơn vị bán: <span th:text="${product.saleUnit}">Hộp</span></p>
-        <p th:if="${product.packaging}">Quy cách: <span th:text="${product.packaging}">12 gói x 25 g</span></p>
-
-        <h2>Danh mục</h2>
-        <p class="muted" th:if="${product.categories.isEmpty()}">Chưa có danh mục.</p>
-        <ul class="tags" th:unless="${product.categories.isEmpty()}">
-            <li th:each="item : ${product.categories}">
-                <a th:href="@{/catalog(category=${item})}" th:text="${item}">Danh mục</a>
-            </li>
-        </ul>
-
-        <p class="muted" th:if="${product.code}">Mã sản phẩm:
-            <span th:text="${product.code}">SP001</span></p>
-
-        <div class="actions" sec:authorize="hasRole('ADMIN')">
-            <a class="button"
-               th:href="@{/admin/products/{id}/edit(id=${product.id})}">Sửa</a>
-            <form method="post" th:if="${product.active}"
-                  th:action="@{/admin/products/{id}/discontinue(id=${product.id})}">
-                <button class="button button-secondary" type="submit">Ngừng kinh doanh</button>
-            </form>
-            <form method="post" th:unless="${product.active}"
-                  th:action="@{/admin/products/{id}/resume(id=${product.id})}">
-                <button class="button button-secondary" type="submit">Bán lại</button>
-            </form>
-            <a class="danger-link"
-               th:href="@{/admin/products/{id}/delete(id=${product.id})}">Xóa</a>
-        </div>
+            <dl class="facts">
+                <div th:if="${product.code}">
+                    <dt>Mã sản phẩm</dt>
+                    <dd th:text="${product.code}">SP001</dd>
+                </div>
+                <div th:if="${product.saleUnit}">
+                    <dt>Đơn vị bán</dt>
+                    <dd th:text="${product.saleUnit}">Hộp</dd>
+                </div>
+                <div th:if="${product.packaging}">
+                    <dt>Quy cách</dt>
+                    <dd th:text="${product.packaging}">12 gói x 25 g</dd>
+                </div>
+                <div>
+                    <dt>Danh mục</dt>
+                    <dd>
+                        <span class="muted" th:if="${product.categories.isEmpty()}">Chưa có danh mục.</span>
+                        <ul class="tags" th:unless="${product.categories.isEmpty()}">
+                            <li th:each="item : ${product.categories}">
+                                <a th:href="@{/catalog(category=${item})}" th:text="${item}">Danh mục</a>
+                            </li>
+                        </ul>
+                    </dd>
+                </div>
+            </dl>
+        </section>
     </main>
 </body>
 </html>

@@ -1,271 +1,122 @@
-
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Chi tiết đơn hàng')}"></head>
-
 <body>
-
-<header th:replace="~{fragments/layout :: header}"></header>
-
-<main class="container">
-
-    <h1>CHI TIẾT ĐƠN HÀNG</h1>
-
-    <p>
-        <a th:href="@{/sales/history}">
-            Quay lại lịch sử đơn hàng
-        </a>
-
-        |
-
-        <a th:href="@{/sales}">
-            Quay lại bán hàng
-        </a>
-    </p>
-
-    <!-- Thông báo thành công -->
-    <div th:if="${success}"
-         th:text="${success}"
-         style="color:green; margin-bottom:15px;">
-    </div>
-
-    <!-- Thông báo lỗi -->
-    <div th:if="${error}"
-         th:text="${error}"
-         style="color:red; margin-bottom:15px;">
-    </div>
-
-    <hr>
-
-    <h2>Thông tin đơn hàng</h2>
-
-    <table>
-
-        <tbody>
-
-            <tr>
-                <th>Mã đơn hàng</th>
-                <td th:text="${order.id}"></td>
-            </tr>
-
-            <tr>
-                <th>Người lập đơn</th>
-                <td th:text="${order.customer}"></td>
-            </tr>
-
-            <tr>
-                <th>Ngày tạo</th>
-                <td th:text="${#temporals.format(order.dateCreated, 'dd/MM/yyyy HH:mm:ss')}">
-                </td>
-            </tr>
-
-            <tr>
-                <th>Phương thức thanh toán</th>
-                <td th:text="${order.paymentMethod}"></td>
-            </tr>
-
-            <tr>
-
-                <th>Trạng thái</th>
-
-                <td th:switch="${order.orderStatus.name()}">
-
-                    <span th:case="'OPEN'"
-                          style="color:#d97706;">
-                        Chưa thanh toán
-                    </span>
-
-                    <span th:case="'PAID'"
-                          style="color:#2563eb;">
-                        Đã thanh toán
-                    </span>
-
-                    <span th:case="'COMPLETED'"
-                          style="color:#16a34a;">
-                        Đã hoàn tất
-                    </span>
-
-                    <span th:case="'CANCELED'"
-                          style="color:#dc2626;">
-                        Đã hủy
-                    </span>
-
-                    <span th:case="*"
-                          th:text="${order.orderStatus}">
-                    </span>
-
-                </td>
-
-            </tr>
-
-        </tbody>
-
-    </table>
-
-    <hr>
-
-    <h2>Danh sách sản phẩm</h2>
-
-    <p th:if="${#lists.isEmpty(order.items)}">
-        Đơn hàng không có sản phẩm.
-    </p>
-
-    <table th:unless="${#lists.isEmpty(order.items)}">
-
-        <thead>
-
-            <tr>
-                <th>STT</th>
-                <th>Mã sản phẩm</th>
-                <th>Tên sản phẩm</th>
-                <th>Đơn giá</th>
-                <th>Số lượng</th>
-                <th>Thành tiền</th>
-            </tr>
-
-        </thead>
-
-        <tbody>
-
-            <tr th:each="item, stat : ${order.items}">
-
-                <!-- Số thứ tự -->
-                <td th:text="${stat.count}"></td>
-
-                <!-- Mã sản phẩm -->
-                <td th:text="${item.productId}"></td>
-
-                <!-- Tên sản phẩm -->
-                <td th:text="${item.productName}"></td>
-
-                <!-- Đơn giá tại thời điểm bán -->
-                <td th:text="${item.unitPrice}"></td>
-
-                <!-- Số lượng -->
-                <td th:text="${item.quantity}"></td>
-
-                <!-- Thành tiền -->
-                <td th:text="${item.total}"></td>
-
-            </tr>
-
-        </tbody>
-
-    </table>
-
-    <hr>
-
-    <!-- Tổng tiền đơn hàng -->
-    <h2 style="text-align:right;">
-
-        Tổng tiền:
-
-        <span style="color:#16a34a;"
-              th:text="${order.total}">
-        </span>
-
-    </h2>
-
-    <!-- Xác nhận thanh toán tiền mặt -->
-    <div th:if="${order.orderStatus.name() == 'OPEN'
-                 and order.paymentMethod == 'Tiền mặt'}"
-         style="text-align:right; margin-top:20px;">
-
-        <form th:action="@{/sales/orders/{orderId}/pay(orderId=${order.id})}"
-              method="post"
-              onsubmit="return confirm('Bạn xác nhận đã nhận đủ tiền mặt?');">
-
-            <button type="submit"
-                    style="background-color:#16a34a;
-                           color:white;
-                           border:none;
-                           padding:12px 20px;
-                           border-radius:5px;
-                           cursor:pointer;
-                           font-size:16px;">
-
-                Xác nhận thanh toán tiền mặt
-
-            </button>
-
-        </form>
-
-    </div>
-
-    <!-- Hủy đơn hàng chưa thanh toán -->
-    <form th:if="${order.orderStatus.name() == 'OPEN'}"
-          th:action="@{/sales/orders/{orderId}/cancel(orderId=${order.id})}"
-          method="post"
-          onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này?');"
-          style="text-align:right; margin-top:12px;">
-
-        <button type="submit" class="button danger">
-            Hủy đơn hàng
-        </button>
-
-    </form>
-
-    <!-- Đơn hàng đã thanh toán -->
-    <div th:if="${order.orderStatus.name() == 'PAID'}"
-         style="text-align:right;
-                color:#2563eb;
-                margin-top:20px;">
-
-        <strong>
-            Đơn hàng đã được thanh toán.
-        </strong>
-
-        <!-- Hoàn tất đơn hàng -->
-        <form th:action="@{/sales/orders/{orderId}/complete(orderId=${order.id})}"
-              method="post"
-              onsubmit="return confirm('Bạn có chắc chắn muốn hoàn tất đơn hàng?');"
-              style="margin-top:15px;">
-
-            <button type="submit"
-                    style="background-color:#16a34a;
-                           color:white;
-                           border:none;
-                           padding:12px 20px;
-                           border-radius:5px;
-                           cursor:pointer;
-                           font-size:16px;">
-
-                Hoàn tất đơn hàng
-
-            </button>
-
-        </form>
-
-    </div>
-
-    <!-- Đơn hàng đã hoàn tất -->
-    <div th:if="${order.orderStatus.name() == 'COMPLETED'}"
-         style="text-align:right;
-                color:#16a34a;
-                margin-top:20px;">
-
-        <strong>
-            Đơn hàng đã hoàn tất.
-        </strong>
-
-    </div>
-
-    <!-- Đơn hàng đã hủy -->
-    <div th:if="${order.orderStatus.name() == 'CANCELED'}"
-         style="text-align:right;
-                color:#dc2626;
-                margin-top:20px;">
-
-        <strong>
-            Đơn hàng đã bị hủy.
-        </strong>
-
-    </div>
-
-</main>
-
+    <header th:replace="~{fragments/layout :: header('orders')}"></header>
+
+    <main class="container">
+        <div class="title-row">
+            <div>
+                <a class="back-link" th:href="@{/sales/history}">Quay lại lịch sử đơn hàng</a>
+                <h1>Chi tiết đơn hàng</h1>
+            </div>
+            <a class="button button-secondary" th:href="@{/sales}">Quay lại bán hàng</a>
+        </div>
+
+        <div class="notice" role="status"
+             th:if="${success}" th:text="${success}"></div>
+        <div class="notice error" role="alert"
+             th:if="${error}" th:text="${error}"></div>
+
+        <section class="panel">
+            <h2>Thông tin đơn hàng</h2>
+            <dl class="facts">
+                <div>
+                    <dt>Mã đơn hàng</dt>
+                    <dd th:text="${order.code}"></dd>
+                </div>
+                <div>
+                    <dt>Người lập đơn</dt>
+                    <dd th:text="${order.customer}"></dd>
+                </div>
+                <div>
+                    <dt>Ngày tạo</dt>
+                    <dd th:text="${#temporals.format(order.dateCreated, 'dd/MM/yyyy HH:mm:ss')}"></dd>
+                </div>
+                <div>
+                    <dt>Phương thức thanh toán</dt>
+                    <dd th:text="${order.paymentMethod}"></dd>
+                </div>
+                <div>
+                    <dt>Trạng thái</dt>
+                    <dd>
+                        <th:block th:switch="${order.orderStatus.name()}">
+                            <span class="status-warning" th:case="'OPEN'">Chưa thanh toán</span>
+                            <span class="status-info" th:case="'PAID'">Đã thanh toán</span>
+                            <span class="status-normal" th:case="'COMPLETED'">Đã hoàn tất</span>
+                            <span class="status-expired" th:case="'CANCELED'">Đã hủy</span>
+                            <span class="status-empty" th:case="*" th:text="${order.orderStatus}"></span>
+                        </th:block>
+                    </dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="panel">
+            <h2>Danh sách sản phẩm</h2>
+
+            <p class="muted" th:if="${#lists.isEmpty(order.items)}">Đơn hàng không có sản phẩm.</p>
+
+            <div class="table-wrap" th:unless="${#lists.isEmpty(order.items)}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã sản phẩm</th>
+                            <th>Tên sản phẩm</th>
+                            <th class="number">Đơn giá</th>
+                            <th class="number">Số lượng</th>
+                            <th class="number">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item, stat : ${order.items}">
+                            <td th:text="${stat.count}"></td>
+                            <td class="nowrap" th:text="${item.productId}"></td>
+                            <td class="item-name" th:text="${item.productName}"></td>
+                            <!-- Đơn giá tại thời điểm bán -->
+                            <td class="number" th:text="${item.unitPrice}"></td>
+                            <td class="number" th:text="${item.quantity}"></td>
+                            <td class="number" th:text="${item.total}"></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td class="number" colspan="5">Tổng tiền</td>
+                            <td class="number" th:text="${order.total}"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- Đơn chưa thanh toán: thu tiền hoặc hủy -->
+        <div class="actions" th:if="${order.orderStatus.name() == 'OPEN'}">
+            <form th:if="${order.paymentMethod == 'Tiền mặt'}"
+                  th:action="@{/sales/orders/{orderId}/pay(orderId=${order.id})}"
+                  method="post"
+                  onsubmit="return confirm('Bạn xác nhận đã nhận đủ tiền mặt?');">
+                <button class="button" type="submit">Xác nhận thanh toán tiền mặt</button>
+            </form>
+            <form th:action="@{/sales/orders/{orderId}/cancel(orderId=${order.id})}"
+                  method="post"
+                  onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này?');">
+                <button class="button danger" type="submit">Hủy đơn hàng</button>
+            </form>
+        </div>
+
+        <!-- Đơn đã thanh toán: hoàn tất -->
+        <div class="actions" th:if="${order.orderStatus.name() == 'PAID'}">
+            <form th:action="@{/sales/orders/{orderId}/complete(orderId=${order.id})}"
+                  method="post"
+                  onsubmit="return confirm('Bạn có chắc chắn muốn hoàn tất đơn hàng?');">
+                <button class="button" type="submit">Hoàn tất đơn hàng</button>
+            </form>
+            <span class="muted">Đơn hàng đã được thanh toán.</span>
+        </div>
+
+        <p class="muted" th:if="${order.orderStatus.name() == 'COMPLETED'}">Đơn hàng đã hoàn tất.</p>
+        <p class="muted" th:if="${order.orderStatus.name() == 'CANCELED'}">Đơn hàng đã bị hủy.</p>
+    </main>
 </body>
-
 </html>

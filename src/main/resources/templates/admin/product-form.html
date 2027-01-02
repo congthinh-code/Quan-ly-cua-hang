@@ -1,78 +1,83 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      th:with="title=${productId == null} ? 'Thêm sản phẩm' : 'Sửa sản phẩm'">
-<head th:replace="~{fragments/layout :: head(${title})}"></head>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${productId == null} ? 'Thêm sản phẩm' : 'Sửa sản phẩm')}"></head>
 <body>
-    <header th:replace="~{fragments/layout :: header}"></header>
+    <header th:replace="~{fragments/layout :: header('catalog')}"></header>
 
-    <main class="container narrow">
-        <h1 th:text="${title}">Thêm sản phẩm</h1>
+    <main class="container">
+        <h1 th:text="${productId == null} ? 'Thêm sản phẩm' : 'Sửa sản phẩm'">Thêm sản phẩm</h1>
 
-        <p class="notice error" role="alert"
-           th:if="${error}" th:text="${error}">Lỗi</p>
+        <section class="panel form-card">
+            <p class="notice error" role="alert"
+               th:if="${error}" th:text="${error}">Lỗi</p>
 
-        <form class="stacked" method="post"
-              th:action="${productId == null}
-                  ? @{/admin/products}
-                  : @{/admin/products/{id}(id=${productId})}">
-            <label>
-                Mã sản phẩm
-                <input type="text" name="code" maxlength="20"
-                       pattern="[A-Za-z0-9\-]+"
-                       title="Chữ không dấu, số và dấu gạch ngang"
-                       placeholder="Để trống để hệ thống tự cấp, ví dụ SP001"
-                       th:value="${form.code}">
-            </label>
+            <form class="stacked" method="post"
+                  th:action="${productId == null}
+                      ? @{/admin/products}
+                      : @{/admin/products/{id}(id=${productId})}">
+                <label>
+                    Tên sản phẩm
+                    <input type="text" name="name" maxlength="100" required
+                           th:value="${form.name}">
+                </label>
 
-            <label>
-                Tên sản phẩm
-                <input type="text" name="name" maxlength="100" required
-                       th:value="${form.name}">
-            </label>
+                <div class="form-row">
+                    <label>
+                        Mã sản phẩm
+                        <input type="text" name="code" maxlength="20"
+                               pattern="[A-Za-z0-9\-]+"
+                               title="Chữ không dấu, số và dấu gạch ngang"
+                               placeholder="Để trống để tự cấp mã"
+                               th:value="${form.code}">
+                    </label>
 
-            <label>
-                Giá (đồng)
-                <input type="text" name="price" inputmode="numeric" required
-                       placeholder="Ví dụ: 15.000" th:value="${form.price}">
-            </label>
+                    <label>
+                        Giá (đồng)
+                        <input type="text" name="price" inputmode="numeric" required
+                               placeholder="Ví dụ: 15.000" th:value="${form.price}">
+                    </label>
+                </div>
 
-            <label>
-                Đơn vị bán
-                <input type="text" name="saleUnit" maxlength="30"
-                       list="sale-units" placeholder="Ví dụ: Hộp"
-                       th:value="${form.saleUnit}">
-            </label>
-            <datalist id="sale-units">
-                <option value="Hộp"></option>
-                <option value="Gói"></option>
-                <option value="Lon"></option>
-                <option value="Chai"></option>
-                <option value="Thùng"></option>
-            </datalist>
+                <div class="form-row">
+                    <label>
+                        Đơn vị bán
+                        <input type="text" name="saleUnit" maxlength="30"
+                               list="sale-units" placeholder="Ví dụ: Hộp"
+                               th:value="${form.saleUnit}">
+                    </label>
 
-            <label>
-                Quy cách đóng gói
-                <input type="text" name="packaging" maxlength="100"
-                       placeholder="Ví dụ: 12 gói x 25 g"
-                       th:value="${form.packaging}">
-            </label>
+                    <label>
+                        Quy cách đóng gói
+                        <input type="text" name="packaging" maxlength="100"
+                               placeholder="Ví dụ: 12 gói x 25 g"
+                               th:value="${form.packaging}">
+                    </label>
+                </div>
+                <datalist id="sale-units">
+                    <option value="Hộp"></option>
+                    <option value="Gói"></option>
+                    <option value="Lon"></option>
+                    <option value="Chai"></option>
+                    <option value="Thùng"></option>
+                </datalist>
 
-            <label>
-                Danh mục
-                <textarea name="categories" rows="4"
-                          aria-describedby="categories-hint"
-                          th:text="${form.categories}"></textarea>
-            </label>
-            <p class="hint" id="categories-hint">Mỗi dòng một danh mục. Có thể để trống.
-                Danh mục chính của cửa hàng: Bánh kẹo, Đồ hộp, Thực phẩm khô.</p>
+                <div class="form-group">
+                    <label for="categories">Danh mục</label>
+                    <textarea id="categories" name="categories" rows="4"
+                              aria-describedby="categories-hint"
+                              th:text="${form.categories}"></textarea>
+                    <p class="hint" id="categories-hint">Mỗi dòng một danh mục. Có thể để trống.
+                        Danh mục chính của cửa hàng: Bánh kẹo, Đồ hộp, Thực phẩm khô.</p>
+                </div>
 
-            <div class="actions">
-                <button class="button" type="submit">Lưu</button>
-                <a th:href="${productId == null}
-                       ? @{/catalog}
-                       : @{/catalog/{id}(id=${productId})}">Hủy</a>
-            </div>
-        </form>
+                <div class="actions">
+                    <button class="button" type="submit">Lưu</button>
+                    <a class="button button-secondary" th:href="${productId == null}
+                           ? @{/catalog}
+                           : @{/catalog/{id}(id=${productId})}">Hủy</a>
+                </div>
+            </form>
+        </section>
     </main>
 </body>
 </html>

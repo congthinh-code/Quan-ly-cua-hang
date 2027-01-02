@@ -3,19 +3,19 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Sản phẩm')}"></head>
 <body>
-    <header th:replace="~{fragments/layout :: header}"></header>
+    <header th:replace="~{fragments/layout :: header('catalog')}"></header>
 
     <main class="container">
-        <p class="notice" role="status"
-           th:if="${message}" th:text="${message}">Đã xóa</p>
-
         <div class="title-row">
             <h1>Sản phẩm</h1>
             <a class="button" sec:authorize="hasRole('ADMIN')"
                th:href="@{/admin/products/new}">Thêm sản phẩm</a>
         </div>
 
-        <form class="search" th:action="@{/catalog}" method="get">
+        <p class="notice" role="status"
+           th:if="${message}" th:text="${message}">Đã xóa</p>
+
+        <form class="panel search" th:action="@{/catalog}" method="get">
             <label>
                 Tên hoặc mã sản phẩm
                 <input type="search" name="name" th:value="${name}"
@@ -32,43 +32,47 @@
                 </select>
             </label>
 
-            <button class="button" type="submit">Tìm</button>
+            <button class="button" type="submit">Tìm kiếm</button>
             <a th:if="${name != '' or category != ''}"
                th:href="@{/catalog}">Bỏ lọc</a>
         </form>
-
-        <p class="muted" th:text="|${products.size()} sản phẩm|">0 sản phẩm</p>
 
         <p class="empty" th:if="${products.isEmpty()}">
             Không tìm thấy sản phẩm phù hợp.
         </p>
 
-        <table th:unless="${products.isEmpty()}">
-            <thead>
-                <tr>
-                    <th>Mã</th>
-                    <th>Tên sản phẩm</th>
-                    <th>Danh mục</th>
-                    <th>Đơn vị bán</th>
-                    <th class="number">Giá</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="product : ${products}">
-                    <td th:text="${product.code}">SP001</td>
-                    <td>
-                        <a th:href="@{/catalog/{id}(id=${product.id})}"
-                           th:text="${product.name}">Tên sản phẩm</a>
-                        <span class="status-empty"
-                              th:unless="${product.active}">Ngừng kinh doanh</span>
-                    </td>
-                    <td th:text="${#strings.listJoin(product.categories, ', ')}">Danh mục</td>
-                    <td th:text="${product.saleUnit}">Hộp</td>
-                    <td class="number"
-                        th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="stack" th:unless="${products.isEmpty()}">
+            <p class="muted" th:text="|${products.size()} sản phẩm|">0 sản phẩm</p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tên sản phẩm</th>
+                            <th>Danh mục</th>
+                            <th>Đơn vị bán</th>
+                            <th class="number">Giá</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="product : ${products}">
+                            <td class="nowrap" th:text="${product.code}">SP001</td>
+                            <td>
+                                <a class="item-name" th:href="@{/catalog/{id}(id=${product.id})}"
+                                   th:text="${product.name}">Tên sản phẩm</a>
+                                <span class="status-empty"
+                                      th:unless="${product.active}">Ngừng kinh doanh</span>
+                            </td>
+                            <td th:text="${#strings.listJoin(product.categories, ', ')}">Danh mục</td>
+                            <td th:text="${product.saleUnit}">Hộp</td>
+                            <td class="number"
+                                th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </main>
 </body>
 </html>

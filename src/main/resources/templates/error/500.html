@@ -2,13 +2,17 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Hệ thống gặp lỗi')}"></head>
 <body>
-    <header th:replace="~{fragments/layout :: header}"></header>
+    <header th:replace="~{fragments/layout :: header('')}"></header>
 
-    <main class="container narrow">
-        <p class="muted">Lỗi 500</p>
-        <h1>Hệ thống gặp lỗi</h1>
-        <p>Yêu cầu của bạn chưa được xử lý. Vui lòng thử lại sau.</p>
-        <p><a class="button" th:href="@{/}">Về trang chủ</a></p>
+    <main class="container">
+        <section class="panel form-card">
+            <div>
+                <p class="muted">Lỗi 500</p>
+                <h1>Hệ thống gặp lỗi</h1>
+            </div>
+            <p>Yêu cầu của bạn chưa được xử lý. Vui lòng thử lại sau.</p>
+            <p><a class="button" th:href="@{/}">Về trang chủ</a></p>
+        </section>
     </main>
 </body>
 </html>

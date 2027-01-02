@@ -10,6 +10,9 @@ public record OrderDetailDto(
 
     String id,
 
+    // Mã dễ đọc, ví dụ DH-001
+    String code,
+
     // Tên đăng nhập của người đặt hàng
     String customer,
 

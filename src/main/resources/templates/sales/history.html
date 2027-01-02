@@ -1,136 +1,63 @@
-
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-
-<head th:replace="~{fragments/layout :: head('Lịch sử đơn hàng')}">
-</head>
-
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Lịch sử đơn hàng')}"></head>
 <body>
+    <header th:replace="~{fragments/layout :: header('orders')}"></header>
 
-<header th:replace="~{fragments/layout :: header}">
-</header>
+    <main class="container">
+        <div class="title-row">
+            <div>
+                <h1>Lịch sử đơn hàng</h1>
+                <p class="muted">Tổng số đơn hàng:
+                    <strong th:text="${orderCount}">0</strong></p>
+            </div>
+            <a class="button" th:href="@{/sales}">Bán hàng</a>
+        </div>
 
-<main class="container">
+        <div class="notice" role="status"
+             th:if="${success}" th:text="${success}"></div>
+        <div class="notice error" role="alert"
+             th:if="${error}" th:text="${error}"></div>
 
-    <h1>LỊCH SỬ ĐƠN HÀNG</h1>
+        <p class="empty" th:if="${#lists.isEmpty(orders)}">Chưa có đơn hàng nào.</p>
 
-    <p>
-        <a th:href="@{/sales}">
-            Quay lại trang bán hàng
-        </a>
-    </p>
-
-    <div th:if="${success}"
-         th:text="${success}"
-         style="color: green; margin-bottom: 15px;">
-    </div>
-
-    <div th:if="${error}"
-         th:text="${error}"
-         style="color: red; margin-bottom: 15px;">
-    </div>
-
-    <hr>
-
-    <p>
-        Tổng số đơn hàng:
-        <strong th:text="${orderCount}">0</strong>
-    </p>
-
-    <p th:if="${#lists.isEmpty(orders)}">
-        Chưa có đơn hàng nào.
-    </p>
-
-    <table th:unless="${#lists.isEmpty(orders)}">
-
-        <thead>
-
-            <tr>
-                <th>STT</th>
-                <th>Mã đơn hàng</th>
-                <th>Người lập đơn</th>
-                <th>Ngày tạo</th>
-                <th>Tổng tiền</th>
-                <th>Thanh toán</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-            </tr>
-
-        </thead>
-
-        <tbody>
-
-            <tr th:each="order, stat : ${orders}">
-
-                <td th:text="${stat.count}"></td>
-
-                <td th:text="${order.id}"></td>
-
-                <td th:text="${order.customer}"></td>
-
-                <td th:text="${#temporals.format(
-                    order.dateCreated,
-                    'dd/MM/yyyy HH:mm:ss')}">
-                </td>
-
-                <td th:text="${order.total}"></td>
-
-                <td>Tiền mặt</td>
-
-                <td th:switch="${order.orderStatus.name()}">
-
-                    <span th:case="'OPEN'"
-                          style="color: #d97706;">
-                        Chưa thanh toán
-                    </span>
-
-                    <span th:case="'PAID'"
-                          style="color: #2563eb;">
-                        Đã thanh toán
-                    </span>
-
-                    <span th:case="'COMPLETED'"
-                          style="color: #16a34a;">
-                        Đã hoàn tất
-                    </span>
-
-                    <span th:case="'CANCELED'"
-                          style="color: #dc2626;">
-                        Đã hủy
-                    </span>
-
-                    <span th:case="*"
-                          th:text="${order.orderStatus}">
-                    </span>
-
-                </td>
-
-                <td>
-
-                    <a th:href="@{/sales/orders/{orderId}
-                        (orderId=${order.id})}"
-                       style="display: inline-block;
-                              padding: 8px 12px;
-                              background-color: #2563eb;
-                              color: white;
-                              text-decoration: none;
-                              border-radius: 4px;">
-
-                        Xem chi tiết
-
-                    </a>
-
-                </td>
-
-            </tr>
-
-        </tbody>
-
-    </table>
-
-</main>
-
+        <div class="table-wrap" th:unless="${#lists.isEmpty(orders)}">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã đơn hàng</th>
+                        <th>Người lập đơn</th>
+                        <th>Ngày tạo</th>
+                        <th class="number">Tổng tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="order : ${orders}">
+                        <td class="order-id" th:text="${order.code}"></td>
+                        <td th:text="${order.customer}"></td>
+                        <td class="nowrap"
+                            th:text="${#temporals.format(order.dateCreated, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td class="number" th:text="${order.total}"></td>
+                        <td class="nowrap">Tiền mặt</td>
+                        <td>
+                            <th:block th:switch="${order.orderStatus.name()}">
+                                <span class="status-warning" th:case="'OPEN'">Chưa thanh toán</span>
+                                <span class="status-info" th:case="'PAID'">Đã thanh toán</span>
+                                <span class="status-normal" th:case="'COMPLETED'">Đã hoàn tất</span>
+                                <span class="status-expired" th:case="'CANCELED'">Đã hủy</span>
+                                <span class="status-empty" th:case="*" th:text="${order.orderStatus}"></span>
+                            </th:block>
+                        </td>
+                        <td class="nowrap">
+                            <a th:href="@{/sales/orders/{orderId}(orderId=${order.id})}">Xem chi tiết</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
 </body>
-
 </html>
