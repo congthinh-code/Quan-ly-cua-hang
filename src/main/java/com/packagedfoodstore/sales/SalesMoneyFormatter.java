@@ -7,9 +7,16 @@ import javax.money.MonetaryAmount;
 
 import org.springframework.stereotype.Component;
 
+/** Hiển thị số tiền theo kiểu Việt Nam, ví dụ {@code 35.000 đ}. */
 @Component("salesMoneyFormatter")
 public class SalesMoneyFormatter {
 
+    /**
+     * Định dạng một số tiền.
+     *
+     * @param amount số tiền, có thể là {@code null}
+     * @return chuỗi để hiển thị, rỗng khi không có số tiền
+     */
     public String format(MonetaryAmount amount) {
 
         if (amount == null) {

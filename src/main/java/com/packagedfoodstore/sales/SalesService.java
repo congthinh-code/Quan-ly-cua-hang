@@ -68,7 +68,14 @@ public class SalesService {
         this.entityManager = entityManager;
     }
 
-    // Thêm sản phẩm vào giỏ hàng
+    /**
+     * Thêm sản phẩm vào giỏ hàng.
+     *
+     * @param productId ID sản phẩm
+     * @param quantity số lượng, lớn hơn 0
+     * @throws IllegalArgumentException khi số lượng sai hoặc sản phẩm đã ngừng
+     *         kinh doanh
+     */
     public void addItem(String productId, long quantity) {
 
         if (quantity <= 0) {
@@ -86,37 +93,37 @@ public class SalesService {
         cart.addOrUpdateItem(product, quantity);
     }
 
-    // Lấy danh sách sản phẩm trong giỏ hàng
+    /** Lấy danh sách sản phẩm trong giỏ hàng. */
     public List<CartItem> getItems() {
 
         return cart.stream().toList();
     }
 
-    // Xóa một sản phẩm khỏi giỏ hàng
+    /** Xóa một sản phẩm khỏi giỏ hàng. */
     public void removeItem(String cartItemId) {
 
         cart.removeItem(cartItemId);
     }
 
-    // Xóa toàn bộ giỏ hàng
+    /** Xóa toàn bộ giỏ hàng. */
     public void clearCart() {
 
         cart.clear();
     }
 
-    // Lấy giỏ hàng
+    /** Lấy giỏ hàng. */
     public Cart getCart() {
 
         return cart;
     }
 
-    // Kiểm tra giỏ hàng trống
+    /** Kiểm tra giỏ hàng trống. */
     public boolean isEmpty() {
 
         return cart.isEmpty();
     }
 
-    // Lấy tổng số lượng sản phẩm
+    /** Lấy tổng số lượng sản phẩm. */
     public int getNumberOfItems() {
 
         return cart.getNumberOfItems();
@@ -194,7 +201,9 @@ public class SalesService {
         return reserved;
     }
 
-    // Số lượng còn bán được của từng sản phẩm, để hiển thị trên trang bán hàng
+    /**
+     * Số lượng còn bán được của từng sản phẩm, để hiển thị trên trang bán hàng.
+     */
     @Transactional(readOnly = true)
     public Map<String, Long> getSellableQuantities() {
 
@@ -307,9 +316,17 @@ public class SalesService {
         return account;
     }
 
-    // Bán hàng trong một bước: tạo đơn, thu tiền mặt mô phỏng, trừ kho và
-    // hoàn tất. Tất cả nằm trong một giao dịch, có lỗi thì hoàn tác toàn bộ
-    // nên không có đơn dở dang và kho không bị trừ.
+    /**
+     * Bán hàng trong một bước: tạo đơn, thu tiền mặt mô phỏng, trừ kho và
+     * hoàn tất. Tất cả nằm trong một giao dịch, có lỗi thì hoàn tác toàn bộ
+     * nên không có đơn dở dang và kho không bị trừ.
+     *
+     * @param username tên đăng nhập của người bán
+     * @return đơn hàng đã hoàn tất
+     * @throws IllegalStateException khi giỏ trống, giá đã đổi hoặc có sản phẩm
+     *         ngừng kinh doanh
+     * @throws InvalidInputException khi không đủ hàng
+     */
     @Transactional
     public Order sell(String username) {
 
@@ -322,7 +339,15 @@ public class SalesService {
         return order;
     }
 
-    // Tạo đơn hàng bằng Salespoint
+    /**
+     * Tạo đơn hàng bằng Salespoint.
+     *
+     * @param username tên đăng nhập của người lập đơn
+     * @return đơn hàng chờ thanh toán
+     * @throws IllegalStateException khi giỏ trống, giá đã đổi hoặc có sản phẩm
+     *         ngừng kinh doanh
+     * @throws InvalidInputException khi không đủ hàng
+     */
     @Transactional
     public Order createOrder(String username) {
 
@@ -402,7 +427,13 @@ public class SalesService {
             .orElse("Không rõ");
     }
 
-    // Lấy lịch sử đơn hàng. ADMIN thấy đơn của mọi tài khoản
+    /**
+     * Lấy lịch sử đơn hàng. ADMIN thấy đơn của mọi tài khoản.
+     *
+     * @param username tên đăng nhập của người xem
+     * @param admin {@code true} nếu là quản lý
+     * @return các đơn được phép xem, mới nhất trước
+     */
     @Transactional(readOnly = true)
     public List<OrderHistoryDto> getOrderHistory(
             String username,
@@ -443,7 +474,15 @@ public class SalesService {
             .toList();
     }
 
-    // Lấy chi tiết đơn hàng
+    /**
+     * Lấy chi tiết đơn hàng.
+     *
+     * @param orderId mã đơn hàng
+     * @param username tên đăng nhập của người thao tác
+     * @param admin {@code true} nếu là quản lý, được thao tác trên mọi đơn
+     * @return thông tin đơn hàng
+     * @throws IllegalArgumentException khi không có đơn hoặc không có quyền
+     */
     @Transactional(readOnly = true)
     public OrderDetailDto getOrderDetail(
             String orderId,
@@ -514,7 +553,16 @@ public class SalesService {
         );
     }
 
-    // Xác nhận đã nhận thanh toán tiền mặt
+    /**
+     * Xác nhận đã nhận thanh toán tiền mặt.
+     *
+     * @param orderId mã đơn hàng
+     * @param username tên đăng nhập của người thao tác
+     * @param admin {@code true} nếu là quản lý, được thao tác trên mọi đơn
+     * @throws IllegalArgumentException khi không có đơn hoặc không có quyền
+     * @throws IllegalStateException khi đơn không ở trạng thái chờ thanh toán
+     * @throws InvalidInputException khi không đủ hàng
+     */
     @Transactional
     public void payOrder(
             String orderId,
@@ -565,9 +613,17 @@ public class SalesService {
         }
     }
 
-    // Hủy đơn hàng chưa thanh toán. Đơn này chưa trừ kho nên không cần hoàn
-    // hàng. Đơn đã thu tiền thì không hủy được: Salespoint 11 ghi bút toán
-    // hoàn tiền bằng EUR nên báo lỗi với đơn hàng VND.
+    /**
+     * Hủy đơn hàng chưa thanh toán. Đơn này chưa trừ kho nên không cần hoàn
+     * hàng. Đơn đã thu tiền thì không hủy được: Salespoint 11 ghi bút toán
+     * hoàn tiền bằng EUR nên báo lỗi với đơn hàng VND.
+     *
+     * @param orderId mã đơn hàng
+     * @param username tên đăng nhập của người thao tác
+     * @param admin {@code true} nếu là quản lý, được thao tác trên mọi đơn
+     * @throws IllegalArgumentException khi không có đơn hoặc không có quyền
+     * @throws IllegalStateException khi đơn đã thanh toán
+     */
     @Transactional
     public void cancelOrder(
             String orderId,
@@ -585,7 +641,16 @@ public class SalesService {
         orderManagement.cancelOrder(order, "Hủy bởi " + username);
     }
 
-    // Hoàn tất đơn hàng và tự động xuất kho theo FEFO
+    /**
+     * Hoàn tất đơn hàng và tự động xuất kho theo FEFO.
+     *
+     * @param orderId mã đơn hàng
+     * @param username tên đăng nhập của người thao tác
+     * @param admin {@code true} nếu là quản lý, được thao tác trên mọi đơn
+     * @throws IllegalArgumentException khi không có đơn hoặc không có quyền
+     * @throws IllegalStateException khi đơn chưa thanh toán hoặc đã hoàn tất
+     * @throws InvalidInputException khi không đủ hàng để xuất
+     */
     @Transactional
     public void completeOrder(
             String orderId,
@@ -625,7 +690,13 @@ public class SalesService {
         orderManagement.completeOrder(order);
     }
 
-    // Cập nhật số lượng sản phẩm trong giỏ hàng
+    /**
+     * Cập nhật số lượng sản phẩm trong giỏ hàng.
+     *
+     * @param cartItemId ID dòng trong giỏ
+     * @param quantity số lượng mới, lớn hơn 0
+     * @throws IllegalArgumentException khi số lượng sai hoặc không có dòng này
+     */
     public void updateQuantity(
             String cartItemId,
             long quantity) {

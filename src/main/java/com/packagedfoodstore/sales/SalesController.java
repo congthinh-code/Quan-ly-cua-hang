@@ -22,6 +22,12 @@ import com.packagedfoodstore.product.ProductService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+/**
+ * Các trang bán hàng: giỏ hàng, bán, đơn chờ thanh toán và lịch sử đơn.
+ *
+ * <p>Lớp này chỉ nhận yêu cầu và hiển thị thông báo, nghiệp vụ nằm ở
+ * {@link SalesService}.
+ */
 @Controller
 @RequestMapping("/sales")
 public class SalesController {
@@ -37,7 +43,7 @@ public class SalesController {
         this.salesService = salesService;
     }
 
-    // Trang bán hàng, tìm kiếm và lọc sản phẩm
+    /** Trang bán hàng, tìm kiếm và lọc sản phẩm. */
     @GetMapping
     public String index(
             @RequestParam(name = "name", defaultValue = "")
@@ -102,7 +108,7 @@ public class SalesController {
         return "sales/index";
     }
 
-    // Thêm sản phẩm vào giỏ hàng
+    /** Thêm sản phẩm vào giỏ hàng. */
     @PostMapping("/cart/add")
     public String addItem(
             @RequestParam String productId,
@@ -129,7 +135,7 @@ public class SalesController {
         return "redirect:/sales";
     }
 
-    // Xóa sản phẩm khỏi giỏ hàng
+    /** Xóa sản phẩm khỏi giỏ hàng. */
     @PostMapping("/cart/remove")
     public String removeItem(
             @RequestParam String cartItemId) {
@@ -139,7 +145,7 @@ public class SalesController {
         return "redirect:/sales";
     }
 
-    // Xóa toàn bộ giỏ hàng
+    /** Xóa toàn bộ giỏ hàng. */
     @PostMapping("/cart/clear")
     public String clearCart() {
 
@@ -148,7 +154,7 @@ public class SalesController {
         return "redirect:/sales";
     }
 
-    // Bán hàng trong một bước: tạo đơn, thu tiền, trừ kho và hoàn tất
+    /** Bán hàng trong một bước: tạo đơn, thu tiền, trừ kho và hoàn tất. */
     @PostMapping("/sell")
     public String sell(
             Principal principal,
@@ -182,7 +188,7 @@ public class SalesController {
         }
     }
 
-    // Tạo đơn hàng chờ thanh toán
+    /** Tạo đơn hàng chờ thanh toán. */
     @PostMapping("/checkout")
     public String checkout(
             Principal principal,
@@ -220,7 +226,7 @@ public class SalesController {
         return "redirect:/sales";
     }
 
-    // Lịch sử đơn hàng
+    /** Lịch sử đơn hàng. */
     @GetMapping("/history")
     public String history(
             Principal principal,
@@ -243,7 +249,7 @@ public class SalesController {
         return "sales/history";
     }
 
-    // Xem chi tiết đơn hàng
+    /** Xem chi tiết đơn hàng. */
     @GetMapping("/orders/{orderId}")
     public String orderDetail(
             @PathVariable String orderId,
@@ -280,7 +286,7 @@ public class SalesController {
         }
     }
 
-    // Xác nhận thanh toán tiền mặt
+    /** Xác nhận thanh toán tiền mặt. */
     @PostMapping("/orders/{orderId}/pay")
     public String payOrder(
             @PathVariable String orderId,
@@ -338,7 +344,7 @@ public class SalesController {
         return "redirect:/sales/orders/" + orderId;
     }
 
-    // Hủy đơn hàng chưa thanh toán: người đặt hoặc ADMIN
+    /** Hủy đơn hàng chưa thanh toán: người đặt hoặc ADMIN. */
     @PostMapping("/orders/{orderId}/cancel")
     public String cancelOrder(
             @PathVariable String orderId,
@@ -380,7 +386,7 @@ public class SalesController {
         return "redirect:/sales/orders/" + orderId;
     }
 
-    // Hoàn tất đơn hàng
+    /** Hoàn tất đơn hàng. */
     @PostMapping("/orders/{orderId}/complete")
     public String completeOrder(
             @PathVariable String orderId,
@@ -453,7 +459,7 @@ public class SalesController {
         return "redirect:/sales/orders/" + orderId;
     }
 
-    // Cập nhật số lượng sản phẩm trong giỏ hàng
+    /** Cập nhật số lượng sản phẩm trong giỏ hàng. */
     @PostMapping("/cart/update")
     public String updateQuantity(
             @RequestParam String cartItemId,
