@@ -15,7 +15,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.packagedfoodstore.inventory.Batch;
 import com.packagedfoodstore.inventory.BatchRepository;
+import com.packagedfoodstore.inventory.SalespointInventoryService;
 import com.packagedfoodstore.product.ProductService;
 
 // Dữ liệu mẫu, chạy trên H2 trong bộ nhớ thay cho tệp data/demo
@@ -37,6 +39,9 @@ class DemoDataInitializerTests {
 
     @Autowired
     private BatchRepository batchRepository;
+
+    @Autowired
+    private SalespointInventoryService inventoryService;
 
     @Test
     void sampleAccountsCanLogIn() throws Exception {
@@ -60,6 +65,16 @@ class DemoDataInitializerTests {
             .anyMatch(batch -> batch.getExpiryDate().isBefore(today))
             .anyMatch(batch -> !batch.getExpiryDate().isBefore(today)
                 && !batch.getExpiryDate().isAfter(today.plusDays(30)));
+    }
+
+    @Test
+    void salespointInventoryMatchesSampleBatches() {
+        long inBatches = batchRepository.findAll().stream()
+            .mapToLong(Batch::getRemainingQuantity).sum();
+        long inInventory = inventoryService.findTotals().values().stream()
+            .mapToLong(Long::longValue).sum();
+
+        assertThat(inInventory).isPositive().isEqualTo(inBatches);
     }
 
     @Test

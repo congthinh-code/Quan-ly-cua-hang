@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+/** Truy cập chi tiết phiếu xuất. */
 public interface StockIssueDetailRepository
         extends JpaRepository<StockIssueDetail, Long> {
 

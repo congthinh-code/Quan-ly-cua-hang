@@ -24,9 +24,23 @@ import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Cấu hình đăng nhập và phân quyền ở phía máy chủ.
+ *
+ * <p>ADMIN quản lý sản phẩm, kho và tài khoản. ADMIN và STAFF được bán hàng.
+ * Khách chưa đăng nhập chỉ xem được sản phẩm.
+ */
 @Configuration
 public class SecurityConfig {
 
+    /**
+     * Khai báo quyền của từng đường dẫn, cách đăng nhập và cách báo lỗi.
+     *
+     * @param http đối tượng cấu hình của Spring Security
+     * @param userDetailsService nguồn tài khoản do Salespoint cung cấp
+     * @return chuỗi bộ lọc bảo mật của ứng dụng
+     * @throws Exception khi cấu hình không hợp lệ
+     */
     @Bean
     public SecurityFilterChain filterChain(
             HttpSecurity http,

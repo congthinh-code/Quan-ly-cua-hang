@@ -9,7 +9,7 @@ import com.packagedfoodstore.product.ProductPackaging;
 import com.packagedfoodstore.product.ProductSaleInfo;
 import com.packagedfoodstore.product.ProductService;
 
-// Dữ liệu sản phẩm mà các trang Thymeleaf hiển thị
+/** Dữ liệu sản phẩm mà các trang Thymeleaf hiển thị. */
 public record ProductView(
     String id,
     String code,
@@ -21,7 +21,7 @@ public record ProductView(
     boolean active
 ) {
 
-    // Mã, đơn vị và quy cách là null khi sản phẩm chưa khai báo
+    /** Mã, đơn vị và quy cách là null khi sản phẩm chưa khai báo. */
     static ProductView of(Product product, ProductService productService) {
 
         String id = product.getId().toString();

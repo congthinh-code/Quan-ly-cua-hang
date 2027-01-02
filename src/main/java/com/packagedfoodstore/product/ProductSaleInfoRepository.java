@@ -8,5 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ProductSaleInfoRepository
         extends JpaRepository<ProductSaleInfo, String> {
 
+    /** Tìm theo mã sản phẩm, dùng để phát hiện mã trùng. */
     Optional<ProductSaleInfo> findByCode(String code);
 }

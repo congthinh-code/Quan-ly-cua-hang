@@ -17,7 +17,9 @@ import com.packagedfoodstore.product.ProductService;
 
 import jakarta.servlet.http.HttpServletResponse;
 
-// Các trang quản lý sản phẩm, SecurityConfig chỉ cho ADMIN truy cập /admin/**
+/**
+ * Các trang quản lý sản phẩm, SecurityConfig chỉ cho ADMIN truy cập /admin/**.
+ */
 @Controller
 @RequestMapping("/admin/products")
 public class ProductAdminController {
@@ -28,11 +30,13 @@ public class ProductAdminController {
         this.productService = productService;
     }
 
+    /** Mở form thêm sản phẩm. */
     @GetMapping("/new")
     public String newForm(Model model) {
         return showForm(model, null, ProductForm.empty());
     }
 
+    /** Lưu sản phẩm mới, hoặc hiện lại form kèm lý do nếu dữ liệu sai. */
     @PostMapping
     public String create(
             @ModelAttribute("form") ProductForm form,
@@ -52,6 +56,7 @@ public class ProductAdminController {
         }
     }
 
+    /** Mở form sửa với dữ liệu hiện tại của sản phẩm. */
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable("id") String id, Model model) {
 
@@ -60,6 +65,7 @@ public class ProductAdminController {
         return showForm(model, id, ProductForm.of(product));
     }
 
+    /** Lưu thay đổi, hoặc hiện lại form kèm lý do nếu dữ liệu sai. */
     @PostMapping("/{id}")
     public String update(
             @PathVariable("id") String id,
@@ -80,7 +86,9 @@ public class ProductAdminController {
         }
     }
 
-    // Ngừng kinh doanh: sản phẩm không bán được nữa nhưng dữ liệu còn nguyên
+    /**
+     * Ngừng kinh doanh: sản phẩm không bán được nữa nhưng dữ liệu còn nguyên.
+     */
     @PostMapping("/{id}/discontinue")
     public String discontinue(
             @PathVariable("id") String id, RedirectAttributes redirect) {
@@ -91,7 +99,7 @@ public class ProductAdminController {
             "Đã ngừng kinh doanh sản phẩm.");
     }
 
-    // Bán lại sản phẩm đã ngừng kinh doanh
+    /** Bán lại sản phẩm đã ngừng kinh doanh. */
     @PostMapping("/{id}/resume")
     public String resume(
             @PathVariable("id") String id, RedirectAttributes redirect) {
@@ -102,7 +110,7 @@ public class ProductAdminController {
             "Đã bán lại sản phẩm.");
     }
 
-    // Trang hỏi lại trước khi xóa, chỉ mở trang thì chưa xóa gì
+    /** Trang hỏi lại trước khi xóa, chỉ mở trang thì chưa xóa gì. */
     @GetMapping("/{id}/delete")
     public String confirmDelete(@PathVariable("id") String id, Model model) {
 
@@ -111,6 +119,7 @@ public class ProductAdminController {
         return "admin/product-delete";
     }
 
+    /** Xóa sản phẩm, hoặc hiện lý do khi module khác còn dùng sản phẩm đó. */
     @PostMapping("/{id}/delete")
     public String delete(
             @PathVariable("id") String id,

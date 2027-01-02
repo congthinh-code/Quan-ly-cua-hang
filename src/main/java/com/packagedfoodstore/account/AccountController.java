@@ -14,7 +14,9 @@ import com.packagedfoodstore.common.InvalidInputException;
 
 import jakarta.servlet.http.HttpServletResponse;
 
-// Trang quản lý tài khoản, SecurityConfig chỉ cho ADMIN truy cập /admin/**
+/**
+ * Trang quản lý tài khoản, SecurityConfig chỉ cho ADMIN truy cập /admin/**.
+ */
 @Controller
 @RequestMapping("/admin/accounts")
 public class AccountController {

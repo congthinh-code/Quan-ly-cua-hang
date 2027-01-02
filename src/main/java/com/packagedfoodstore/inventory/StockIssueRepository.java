@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+/** Truy cập phiếu xuất kho. */
 public interface StockIssueRepository
         extends JpaRepository<StockIssue, Long> {
 
@@ -14,6 +15,7 @@ public interface StockIssueRepository
 
     Optional<StockIssue> findByOrderId(String orderId);
 
+    /** Cho biết đơn hàng đã được xuất kho chưa, để không xuất hai lần. */
     boolean existsByOrderId(String orderId);
 
     List<StockIssue> findAllByOrderByIssueDateDesc();

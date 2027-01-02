@@ -40,7 +40,8 @@ tắt ứng dụng và xóa thư mục `data/`.
 4. Đăng nhập bằng tài khoản ADMIN đã khai báo, vào **Tài khoản** để tạo nhân viên.
 
 Chế độ này không tạo dữ liệu mẫu. Sản phẩm có từ trước được tự cấp mã
-`SP001`, `SP002`... trong bảng `product_sale_info` ở lần chạy đầu.
+`SP001`, `SP002`... trong bảng `product_sale_info` ở lần chạy đầu. Các lô hàng
+có từ trước được cộng vào Inventory của Salespoint, bản thân lô không đổi.
 
 ## Quyền của từng vai trò
 
@@ -75,7 +76,7 @@ vào project > Run As > JUnit Test. Bằng dòng lệnh: `mvn test`.
 | Module | Dùng của Salespoint | Tự viết và lý do |
 |---|---|---|
 | Sản phẩm | `Product`, `Catalog` | `ProductSaleInfo`, `ProductPackaging`: mã ngắn, trạng thái kinh doanh và quy cách mà `Product` không có |
-| Kho | Không dùng `Inventory` để trừ kho | `Batch` và phiếu xuất: Salespoint không quản lý hạn sử dụng theo lô và FEFO. Đã tắt cập nhật kho của Salespoint (`salespoint.inventory.disable-updates=true`) để không trừ kho hai lần |
+| Kho | `UniqueInventory`, `UniqueInventoryItem`: tổng tồn kho của từng sản phẩm | `Batch` và phiếu xuất: Salespoint không quản lý lô, hạn sử dụng và FEFO. `SalespointInventoryService` cập nhật tổng trong cùng giao dịch với lô. Cơ chế tự trừ kho theo đơn của Salespoint được tắt (`salespoint.inventory.disable-updates=true`) vì không chọn lô được, và cộng nhầm hàng vào kho khi hủy đơn chưa thanh toán |
 | Bán hàng | `Cart`, `Order`, `OrderManagement`, `Cash` | Kiểm tra giá, trạng thái và tồn kho theo lô, định dạng tiền VND |
 | Tài khoản | `UserAccountManagement`, `Role` | `AccountService`: trang tạo và khóa nhân viên |
 

@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.salespointframework.catalog.Product;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -26,11 +28,24 @@ class ProductDeletionGuardTests {
     @TestConfiguration
     static class GuardConfig {
 
+        static final List<String> CLEANED = new ArrayList<>();
+
         @Bean
         ProductDeletionGuard testGuard() {
-            return product -> product.getName().startsWith("Đang dùng")
-                ? Optional.of(REASON)
-                : Optional.empty();
+            return new ProductDeletionGuard() {
+
+                @Override
+                public Optional<String> reasonNotToDelete(Product product) {
+                    return product.getName().startsWith("Đang dùng")
+                        ? Optional.of(REASON)
+                        : Optional.empty();
+                }
+
+                @Override
+                public void beforeDelete(Product product) {
+                    CLEANED.add(product.getName());
+                }
+            };
         }
     }
 
@@ -45,6 +60,17 @@ class ProductDeletionGuardTests {
             .isThrownBy(() -> productService.deleteProduct(id))
             .withMessage(REASON);
         assertThat(productService.findById(id)).isPresent();
+    }
+
+    @Test
+    void guardCleansUpOnlyWhenProductIsReallyDeleted() {
+        assertThatExceptionOfType(ConflictException.class)
+            .isThrownBy(() -> productService.deleteProduct(
+                    create("Đang dùng: bánh đa")));
+        assertThat(GuardConfig.CLEANED).doesNotContain("Đang dùng: bánh đa");
+
+        productService.deleteProduct(create("Không dùng: bánh đa"));
+        assertThat(GuardConfig.CLEANED).contains("Không dùng: bánh đa");
     }
 
     @Test

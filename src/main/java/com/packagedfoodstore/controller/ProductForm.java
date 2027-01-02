@@ -5,7 +5,9 @@ import java.util.List;
 
 import com.packagedfoodstore.common.InvalidInputException;
 
-// Nội dung người dùng nhập trong form, giữ dạng chữ để hiện lại khi có lỗi
+/**
+ * Nội dung người dùng nhập trong form, giữ dạng chữ để hiện lại khi có lỗi.
+ */
 public record ProductForm(
     String code,
     String name,
@@ -30,7 +32,7 @@ public record ProductForm(
         );
     }
 
-    // Nhận cả 15000 và 15.000, dấu chấm chỉ là dấu phân cách hàng nghìn
+    /** Nhận cả 15000 và 15.000, dấu chấm chỉ là dấu phân cách hàng nghìn. */
     BigDecimal parsedPrice() {
         String text = price == null ? "" : price.trim();
 
@@ -42,7 +44,7 @@ public record ProductForm(
         return new BigDecimal(text.replace(".", ""));
     }
 
-    // Mỗi dòng là một danh mục
+    /** Mỗi dòng là một danh mục. */
     List<String> parsedCategories() {
         return categories == null ? List.of() : categories.lines().toList();
     }

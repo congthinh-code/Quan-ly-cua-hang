@@ -34,20 +34,34 @@ public class BatchService {
     private final ProductService productService;
     private final StockIssueRepository stockIssueRepository;
     private final StockIssueDetailRepository stockIssueDetailRepository;
+    private final SalespointInventoryService inventoryService;
 
     public BatchService(
             BatchRepository batchRepository,
             ProductService productService,
             StockIssueRepository stockIssueRepository,
-            StockIssueDetailRepository stockIssueDetailRepository) {
+            StockIssueDetailRepository stockIssueDetailRepository,
+            SalespointInventoryService inventoryService) {
 
         this.batchRepository = batchRepository;
         this.productService = productService;
         this.stockIssueRepository = stockIssueRepository;
         this.stockIssueDetailRepository = stockIssueDetailRepository;
+        this.inventoryService = inventoryService;
     }
 
-    // Nhập hàng: tạo một lô mới
+    /**
+     * Nhập hàng: tạo một lô mới.
+     *
+     * @param productId ID sản phẩm đang kinh doanh
+     * @param batchCode mã lô, không trùng, tối đa 50 ký tự
+     * @param importDate ngày nhập, không ở tương lai
+     * @param manufactureDate ngày sản xuất, không sau ngày nhập
+     * @param expiryDate hạn sử dụng, chưa qua
+     * @param quantity số lượng nhập, lớn hơn 0
+     * @return lô hàng đã lưu
+     * @throws InvalidInputException khi dữ liệu không hợp lệ hoặc trùng mã lô
+     */
     public Batch importBatch(
             String productId,
             String batchCode,
@@ -116,6 +130,8 @@ public class BatchService {
                     + product.getName());
         }
 
+        inventoryService.lock(validProductId);
+
         if (batchRepository.existsByBatchCode(validBatchCode)) {
             throw new InvalidInputException(
                 "Mã lô hàng đã tồn tại: " + validBatchCode);
@@ -130,10 +146,13 @@ public class BatchService {
             quantity
         );
 
-        return batchRepository.save(batch);
+        Batch saved = batchRepository.save(batch);
+        inventoryService.increase(validProductId, quantity);
+
+        return saved;
     }
 
-    // Lấy danh sách lô hàng của một sản phẩm
+    /** Lấy danh sách lô hàng của một sản phẩm. */
     @Transactional(readOnly = true)
     public List<Batch> findByProduct(String productId) {
 
@@ -149,7 +168,7 @@ public class BatchService {
         return batchRepository.findByProductId(validProductId);
     }
 
-    // Tính tổng số lượng còn lại của một sản phẩm
+    /** Tính tổng số lượng còn lại của một sản phẩm. */
     @Transactional(readOnly = true)
     public long getTotalRemainingQuantity(String productId) {
 
@@ -158,8 +177,12 @@ public class BatchService {
             .sum();
     }
 
-    // Số lượng bán được của từng sản phẩm: còn hàng và chưa hết hạn.
-    // Sản phẩm không có trong kết quả nghĩa là đã hết hàng.
+    /**
+     * Số lượng bán được của từng sản phẩm: còn hàng và chưa hết hạn.
+     * Sản phẩm không có trong kết quả nghĩa là đã hết hàng.
+     *
+     * @return số lượng tra theo ID sản phẩm
+     */
     @Transactional(readOnly = true)
     public Map<String, Long> getAvailableQuantities() {
 
@@ -172,9 +195,16 @@ public class BatchService {
                 Collectors.summingLong(Batch::getRemainingQuantity)));
     }
 
-    // Lấy số lượng bán được và khóa các lô của sản phẩm đến hết giao dịch,
-    // để module bán hàng kiểm tra tồn kho trước khi thu tiền.
+    /**
+     * Lấy số lượng bán được và khóa các lô của sản phẩm đến hết giao dịch,
+     * để module bán hàng kiểm tra tồn kho trước khi thu tiền.
+     *
+     * @param productId ID sản phẩm
+     * @return số lượng còn hạn trong kho
+     */
     public long lockAvailableQuantity(String productId) {
+
+        inventoryService.lock(productId);
 
         return batchRepository
             .findAvailableBatchesForUpdate(productId, 0, LocalDate.now())
@@ -183,11 +213,18 @@ public class BatchService {
             .sum();
     }
 
-    // Xuất hủy toàn bộ số hàng còn lại của một lô đã hết hạn
+    /**
+     * Xuất hủy toàn bộ số hàng còn lại của một lô đã hết hạn.
+     *
+     * @param id ID lô hàng
+     * @param note ghi chú, có thể để trống
+     * @return phiếu xuất hủy
+     * @throws InvalidInputException khi lô chưa hết hạn hoặc không còn hàng
+     */
     public StockIssue disposeExpiredBatch(Long id, String note) {
 
         validateNote(note);
-        getBatchById(id);
+        inventoryService.lock(getBatchById(id).getProductId());
 
         Batch batch = batchRepository.findByIdForUpdate(id).orElseThrow();
 
@@ -216,11 +253,12 @@ public class BatchService {
 
         stockIssueDetailRepository.save(
             new StockIssueDetail(stockIssue, batch, quantity));
+        decreaseInventory(batch.getProductId(), quantity);
 
         return stockIssue;
     }
 
-    // Các lần xuất hàng từ một lô, mới nhất trước
+    /** Các lần xuất hàng từ một lô, mới nhất trước. */
     @Transactional(readOnly = true)
     public List<BatchIssueResponse> findIssuesOfBatch(Long batchId) {
 
@@ -238,6 +276,15 @@ public class BatchService {
             .toList();
     }
 
+    // Lô cũ có thể thuộc sản phẩm đã bị xóa, khi đó Inventory không còn dòng
+    // nào để trừ
+    private void decreaseInventory(String productId, long quantity) {
+
+        if (productService.findById(productId).isPresent()) {
+            inventoryService.decrease(productId, quantity);
+        }
+    }
+
     private static String newIssueCode() {
         return "PX-" + UUID.randomUUID().toString()
             .substring(0, 8).toUpperCase();
@@ -251,7 +298,15 @@ public class BatchService {
         }
     }
 
-    // Xuất kho theo FEFO và lưu lịch sử xuất kho thủ công
+    /**
+     * Xuất kho theo FEFO và lưu lịch sử xuất kho thủ công.
+     *
+     * @param productId ID sản phẩm
+     * @param quantity số lượng xuất, lớn hơn 0
+     * @param note ghi chú, có thể để trống
+     * @return phiếu xuất
+     * @throws InvalidInputException khi không đủ hàng còn hạn
+     */
     public StockIssue issueStock(
             String productId,
             long quantity,
@@ -274,6 +329,8 @@ public class BatchService {
         productService.getById(validProductId);
 
         LocalDate today = LocalDate.now();
+
+        inventoryService.lock(validProductId);
 
         // Lấy các lô còn hàng, chưa hết hạn theo FEFO.
         // Khóa bản ghi để hạn chế hai giao dịch xuất cùng một số hàng.
@@ -337,11 +394,20 @@ public class BatchService {
 
         // Lưu số lượng còn lại của từng lô
         batchRepository.saveAll(updatedBatches);
+        inventoryService.decrease(validProductId, quantity);
 
         return stockIssue;
     }
 
-    // Xuất kho tự động khi hoàn tất đơn hàng bán
+    /**
+     * Xuất kho tự động khi hoàn tất đơn hàng bán.
+     *
+     * @param orderId mã đơn hàng, mỗi đơn chỉ xuất một lần
+     * @param requestedQuantities số lượng cần xuất tra theo ID sản phẩm
+     * @return phiếu xuất cho cả đơn
+     * @throws InvalidInputException khi thiếu hàng hoặc đơn đã xuất kho; khi đó
+     *         không lô nào bị trừ
+     */
     public StockIssue issueOrderStock(
             String orderId,
             Map<String, Long> requestedQuantities) {
@@ -412,6 +478,8 @@ public class BatchService {
 
             String productName =
                 productService.getById(productId).getName();
+
+            inventoryService.lock(productId);
 
             List<Batch> availableBatches =
                 batchRepository.findAvailableBatchesForUpdate(
@@ -498,11 +566,12 @@ public class BatchService {
         // Bước 4: Lưu chi tiết và cập nhật tồn kho
         stockIssueDetailRepository.saveAll(details);
         batchRepository.saveAll(updatedBatches);
+        quantities.forEach(inventoryService::decrease);
 
         return stockIssue;
     }
 
-    // Tìm một lô theo ID
+    /** Tìm một lô theo ID. */
     @Transactional(readOnly = true)
     public Batch getBatchById(Long id) {
 
@@ -516,7 +585,7 @@ public class BatchService {
                 "Không tìm thấy lô hàng với ID: " + id));
     }
 
-    // Lấy danh sách tất cả phiếu xuất kho
+    /** Lấy danh sách tất cả phiếu xuất kho. */
     @Transactional(readOnly = true)
     public List<StockIssueResponse> findAllStockIssues() {
 
@@ -527,7 +596,7 @@ public class BatchService {
             .toList();
     }
 
-    // Lấy chi tiết một phiếu xuất kho
+    /** Lấy chi tiết một phiếu xuất kho. */
     @Transactional(readOnly = true)
     public StockIssueResponse getStockIssueById(Long id) {
 

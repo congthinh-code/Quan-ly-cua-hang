@@ -9,6 +9,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * Một lô hàng của một sản phẩm, có hạn sử dụng và số lượng riêng.
+ *
+ * <p>Salespoint không có khái niệm lô, nên lớp này do nhóm viết. Tổng của các
+ * lô được đồng bộ sang Inventory của Salespoint.
+ *
+ * @see SalespointInventoryService
+ */
 @Entity
 @Table(name = "inventory_batches")
 public class Batch {
@@ -42,6 +50,16 @@ public class Batch {
         // Constructor dành cho JPA
     }
 
+    /**
+     * Tạo lô mới, số còn lại ban đầu bằng số nhập.
+     *
+     * @param productId ID sản phẩm
+     * @param batchCode mã lô, không trùng
+     * @param importDate ngày nhập kho
+     * @param manufactureDate ngày sản xuất
+     * @param expiryDate hạn sử dụng, ngày cuối cùng còn bán được
+     * @param importedQuantity số lượng nhập
+     */
     public Batch(
             String productId,
             String batchCode,
@@ -90,28 +108,39 @@ public class Batch {
     public long getRemainingQuantity() {
         return remainingQuantity;
     }
-    // Giảm số lượng khi xuất kho
-public void decreaseRemainingQuantity(long quantity) {
-    if (quantity <= 0) {
-        throw new IllegalArgumentException(
-            "Số lượng xuất phải lớn hơn 0");
+
+    /**
+     * Giảm số lượng còn lại khi xuất kho.
+     *
+     * @param quantity số lượng xuất, lớn hơn 0 và không quá số còn lại
+     * @throws IllegalArgumentException khi số lượng không hợp lệ
+     */
+    public void decreaseRemainingQuantity(long quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException(
+                "Số lượng xuất phải lớn hơn 0");
+        }
+
+        if (quantity > remainingQuantity) {
+            throw new IllegalArgumentException(
+                "Số lượng xuất vượt quá số lượng còn lại");
+        }
+
+        remainingQuantity -= quantity;
     }
 
-    if (quantity > remainingQuantity) {
-        throw new IllegalArgumentException(
-            "Số lượng xuất vượt quá số lượng còn lại");
+    /**
+     * Tăng số lượng còn lại khi hoàn trả hàng.
+     *
+     * @param quantity số lượng hoàn trả, lớn hơn 0
+     * @throws IllegalArgumentException khi số lượng không hợp lệ
+     */
+    public void increaseRemainingQuantity(long quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException(
+                "Số lượng hoàn trả phải lớn hơn 0");
+        }
+
+        remainingQuantity = Math.addExact(remainingQuantity, quantity);
     }
-
-    remainingQuantity -= quantity;
-}
-
-// Tăng số lượng khi hoàn trả hàng
-public void increaseRemainingQuantity(long quantity) {
-    if (quantity <= 0) {
-        throw new IllegalArgumentException(
-            "Số lượng hoàn trả phải lớn hơn 0");
-    }
-
-    remainingQuantity = Math.addExact(remainingQuantity, quantity);
-}
 }
