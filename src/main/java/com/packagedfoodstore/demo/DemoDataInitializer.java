@@ -15,6 +15,7 @@ import com.packagedfoodstore.account.AccountService;
 import com.packagedfoodstore.inventory.Batch;
 import com.packagedfoodstore.inventory.BatchRepository;
 import com.packagedfoodstore.inventory.BatchService;
+import com.packagedfoodstore.inventory.SalespointInventoryService;
 import com.packagedfoodstore.product.ProductService;
 
 /**
@@ -36,19 +37,22 @@ public class DemoDataInitializer implements CommandLineRunner {
     private final BatchRepository batchRepository;
     private final AccountService accountService;
     private final UserAccountManagement userAccountManagement;
+    private final SalespointInventoryService inventoryService;
 
     public DemoDataInitializer(
             ProductService productService,
             BatchService batchService,
             BatchRepository batchRepository,
             AccountService accountService,
-            UserAccountManagement userAccountManagement) {
+            UserAccountManagement userAccountManagement,
+            SalespointInventoryService inventoryService) {
 
         this.productService = productService;
         this.batchService = batchService;
         this.batchRepository = batchRepository;
         this.accountService = accountService;
         this.userAccountManagement = userAccountManagement;
+        this.inventoryService = inventoryService;
     }
 
     @Override
@@ -61,6 +65,9 @@ public class DemoDataInitializer implements CommandLineRunner {
 
         createAccounts();
         createProducts();
+
+        // Lô hết hạn được lưu thẳng nên phải tính lại tổng tồn kho
+        inventoryService.synchronizeAll();
     }
 
     // Mật khẩu mẫu, chỉ dùng cho bản trình diễn trên máy cá nhân

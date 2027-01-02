@@ -23,6 +23,7 @@ import com.packagedfoodstore.product.ProductService;
 
 import jakarta.servlet.http.HttpServletResponse;
 
+/** Các trang web quản lý kho: tổng quan, lô hàng, nhập, xuất và lịch sử. */
 @Controller
 @RequestMapping("/inventory")
 public class InventoryPageController {
@@ -30,18 +31,21 @@ public class InventoryPageController {
     private final BatchRepository batchRepository;
     private final BatchService batchService;
     private final ProductService productService;
+    private final SalespointInventoryService inventoryService;
 
     public InventoryPageController(
             BatchRepository batchRepository,
             BatchService batchService,
-            ProductService productService) {
+            ProductService productService,
+            SalespointInventoryService inventoryService) {
 
         this.batchRepository = batchRepository;
         this.batchService = batchService;
         this.productService = productService;
+        this.inventoryService = inventoryService;
     }
 
-    // Trang tổng quan kho
+    /** Trang tổng quan kho. */
     @GetMapping
     public String dashboard(Model model) {
 
@@ -49,8 +53,26 @@ public class InventoryPageController {
         LocalDate today = LocalDate.now();
         LocalDate warningDate = today.plusDays(30);
 
-        long totalRemaining = batches.stream()
-            .mapToLong(Batch::getRemainingQuantity)
+        // Tổng tồn lấy từ Inventory của Salespoint, phần còn hạn tính từ lô
+        Map<String, Long> totals = inventoryService.findTotals();
+        Map<String, Long> sellable = batchService.getAvailableQuantities();
+        Map<String, String> codes = productService.findCodes();
+
+        List<StockRowView> stock = productService.search(null, null)
+            .stream()
+            .map(product -> {
+                String id = product.getId().toString();
+
+                return new StockRowView(
+                    codes.get(id),
+                    product.getName(),
+                    totals.getOrDefault(id, 0L),
+                    sellable.getOrDefault(id, 0L));
+            })
+            .toList();
+
+        long totalRemaining = stock.stream()
+            .mapToLong(StockRowView::total)
             .sum();
 
         long sellableQuantity = batches.stream()
@@ -69,6 +91,7 @@ public class InventoryPageController {
             .filter(batch -> batch.getExpiryDate().isBefore(today))
             .count();
 
+        model.addAttribute("stock", stock);
         model.addAttribute("totalBatches", batches.size());
         model.addAttribute("totalRemaining", totalRemaining);
         model.addAttribute("sellableQuantity", sellableQuantity);
@@ -78,7 +101,7 @@ public class InventoryPageController {
         return "inventory/dashboard";
     }
 
-    // Danh sách tất cả lô hàng
+    /** Danh sách tất cả lô hàng. */
     @GetMapping("/batches")
     public String batches(Model model) {
 
@@ -99,8 +122,10 @@ public class InventoryPageController {
         return "inventory/batches";
     }
 
-    // Chi tiết một lô và các lần xuất từ lô đó.
-    // Đường dẫn /batches/{id} đã được dùng cho API JSON.
+    /**
+     * Chi tiết một lô và các lần xuất từ lô đó.
+     * Đường dẫn /batches/{id} đã được dùng cho API JSON.
+     */
     @GetMapping("/batches/{id}/detail")
     public String batchDetail(@PathVariable("id") Long id, Model model) {
 
@@ -116,7 +141,7 @@ public class InventoryPageController {
         return "inventory/batch-detail";
     }
 
-    // Xuất hủy số hàng còn lại của lô đã hết hạn
+    /** Xuất hủy số hàng còn lại của lô đã hết hạn. */
     @PostMapping("/batches/{id}/dispose")
     public String disposeBatch(
             @PathVariable("id") Long id,
@@ -140,7 +165,7 @@ public class InventoryPageController {
         return "redirect:/inventory/batches/{id}/detail";
     }
 
-    // Form nhập kho
+    /** Form nhập kho. */
     @GetMapping("/import")
     public String importForm(Model model) {
 
@@ -148,7 +173,7 @@ public class InventoryPageController {
             null, null, LocalDate.now(), null, null, 0));
     }
 
-    // Xử lý nhập kho
+    /** Xử lý nhập kho. */
     @PostMapping("/import")
     public String importBatch(
             @RequestParam(name = "productId", required = false)
@@ -190,14 +215,14 @@ public class InventoryPageController {
         return "redirect:/inventory/batches";
     }
 
-    // Form xuất kho
+    /** Form xuất kho. */
     @GetMapping("/issue")
     public String issueForm(Model model) {
 
         return showIssueForm(model, new StockIssueRequest(null, 0, null));
     }
 
-    // Xử lý xuất kho theo FEFO
+    /** Xử lý xuất kho theo FEFO. */
     @PostMapping("/issue")
     public String issueStock(
             @RequestParam(name = "productId", required = false)
@@ -225,7 +250,7 @@ public class InventoryPageController {
         return "redirect:/inventory/issue-history";
     }
 
-    // Lịch sử xuất kho
+    /** Lịch sử xuất kho. */
     @GetMapping("/issue-history")
     public String issues(Model model) {
 
@@ -265,7 +290,15 @@ public class InventoryPageController {
         model.addAttribute("errorMessage", exception.getMessage());
     }
 
-    // Dữ liệu một dòng trong bảng lô hàng
+    /** Tồn kho của một sản phẩm: tổng trong kho và phần chưa hết hạn. */
+    public record StockRowView(
+        String code,
+        String productName,
+        long total,
+        long sellable
+    ) {}
+
+    /** Dữ liệu một dòng trong bảng lô hàng. */
     public record BatchRowView(
         Long id,
         String productId,

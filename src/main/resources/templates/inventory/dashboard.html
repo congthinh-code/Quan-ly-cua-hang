@@ -68,6 +68,34 @@
         </div>
     </section>
 
+    <section>
+        <h2>Tồn kho theo sản phẩm</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã</th>
+                        <th>Sản phẩm</th>
+                        <th class="number">Tổng tồn kho</th>
+                        <th class="number">Còn hạn</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="row : ${stock}">
+                        <td th:text="${row.code}">SP001</td>
+                        <td th:text="${row.productName}">Tên sản phẩm</td>
+                        <td class="number" th:text="${row.total}">50</td>
+                        <td class="number" th:text="${row.sellable}">45</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(stock)}">
+                        <td colspan="4" class="empty">Chưa có sản phẩm nào.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
 </main>
 
 </body>
