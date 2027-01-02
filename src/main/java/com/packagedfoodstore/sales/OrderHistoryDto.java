@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 import org.salespointframework.order.OrderStatus;
 
+/** Một dòng trong lịch sử đơn hàng. */
 public record OrderHistoryDto(
         String id,
         String customer,

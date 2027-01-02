@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.salespointframework.order.OrderStatus;
 
+/** Toàn bộ thông tin một đơn hàng cho trang chi tiết. */
 public record OrderDetailDto(
 
     String id,

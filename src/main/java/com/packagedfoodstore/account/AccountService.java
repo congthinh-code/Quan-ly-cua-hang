@@ -39,7 +39,7 @@ public class AccountService {
         this.userAccountManagement = userAccountManagement;
     }
 
-    // Mọi tài khoản, xếp theo tên đăng nhập
+    /** Mọi tài khoản, xếp theo tên đăng nhập. */
     @Transactional(readOnly = true)
     public List<AccountView> findAll() {
         return userAccountManagement.findAll().stream()
@@ -53,7 +53,7 @@ public class AccountService {
             .toList();
     }
 
-    // Tạo tài khoản nhân viên bán hàng
+    /** Tạo tài khoản nhân viên bán hàng. */
     public UserAccount createStaff(String username, String password) {
 
         String validUsername = username == null
@@ -82,8 +82,10 @@ public class AccountService {
             validUsername, UnencryptedPassword.of(password), STAFF);
     }
 
-    // Khóa hoặc mở khóa tài khoản nhân viên. Không khóa được quản lý,
-    // để cửa hàng luôn còn người quản trị.
+    /**
+     * Khóa hoặc mở khóa tài khoản nhân viên. Không khóa được quản lý,
+     * để cửa hàng luôn còn người quản trị.
+     */
     public void setEnabled(String username, boolean enabled) {
 
         UserAccount account = userAccountManagement.findByUsername(username)

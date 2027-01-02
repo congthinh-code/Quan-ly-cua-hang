@@ -11,8 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.packagedfoodstore.product.ProductDeletionGuard;
 
-// Không cho xóa hẳn sản phẩm đã từng có trong đơn hàng, để lịch sử giao dịch
-// luôn đối chiếu được với sản phẩm. Trường hợp này dùng "ngừng kinh doanh".
+/**
+ * Không cho xóa hẳn sản phẩm đã từng có trong đơn hàng, để lịch sử giao dịch
+ * luôn đối chiếu được với sản phẩm. Trường hợp này dùng "ngừng kinh doanh".
+ */
 @Component
 public class OrderProductDeletionGuard implements ProductDeletionGuard {
 
