@@ -16,8 +16,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.packagedfoodstore.product.ProductSaleInfo;
 import com.packagedfoodstore.product.ProductService;
 
+/**
+ * REST API của sản phẩm, trả về JSON.
+ *
+ * <p>Ai cũng đọc được; thêm, sửa, xóa cần quyền ADMIN.
+ */
 @RestController
 @RequestMapping("/products")
 public class ProductController {
@@ -28,7 +34,7 @@ public class ProductController {
         this.productService = productService;
     }
 
-    // API lấy danh sách, tìm theo tên và lọc theo danh mục
+    /** API lấy danh sách, tìm theo tên hoặc mã và lọc theo danh mục. */
     @GetMapping
     public List<ProductResponse> getProducts(
             @RequestParam(name = "name", required = false) String name,
@@ -40,27 +46,30 @@ public class ProductController {
             .toList();
     }
 
-    // API xem chi tiết sản phẩm
+    /** API xem chi tiết sản phẩm. */
     @GetMapping("/{id}")
     public ProductResponse getProduct(@PathVariable("id") String id) {
         return toResponse(productService.getById(id));
     }
 
-    // API tạo sản phẩm
+    /** API tạo sản phẩm. */
     @PostMapping
     public ProductResponse createProduct(
             @RequestBody ProductRequest request) {
 
         Product product = productService.createProduct(
+            request.code(),
             request.name(),
             request.price(),
-            request.categories()
+            request.categories(),
+            null,
+            null
         );
 
         return toResponse(product);
     }
 
-    // API cập nhật sản phẩm
+    /** API cập nhật sản phẩm. */
     @PutMapping("/{id}")
     public ProductResponse updateProduct(
             @PathVariable("id") String id,
@@ -76,7 +85,7 @@ public class ProductController {
         return toResponse(product);
     }
 
-    // API xóa sản phẩm, thành công thì trả 204 không có nội dung
+    /** API xóa sản phẩm, thành công thì trả 204 không có nội dung. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProduct(@PathVariable("id") String id) {
@@ -86,28 +95,37 @@ public class ProductController {
     // Chuyển Product Salespoint thành response
     private ProductResponse toResponse(Product product) {
 
+        String id = product.getId().toString();
+
         return new ProductResponse(
-            product.getId().toString(),
+            id,
+            productService.findSaleInfo(id)
+                .map(ProductSaleInfo::getCode).orElse(null),
             product.getName(),
             product.getPrice().getNumber()
                 .numberValueExact(BigDecimal.class),
             product.getPrice().getCurrency().getCurrencyCode(),
-            product.getCategories().toList()
+            product.getCategories().toList(),
+            productService.isActive(id)
         );
     }
 
-    // Dùng chung cho tạo và cập nhật
+    /** Dùng chung cho tạo và cập nhật. Mã chỉ dùng khi tạo, có thể bỏ trống. */
     public record ProductRequest(
+        String code,
         String name,
         BigDecimal price,
         List<String> categories
     ) {}
 
+    /** Dữ liệu sản phẩm mà API trả về. */
     public record ProductResponse(
         String id,
+        String code,
         String name,
         BigDecimal price,
         String currency,
-        List<String> categories
+        List<String> categories,
+        boolean active
     ) {}
 }

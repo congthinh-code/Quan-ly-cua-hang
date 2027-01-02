@@ -1,5 +1,6 @@
 package com.packagedfoodstore.controller;
 
+import org.salespointframework.catalog.Product;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.packagedfoodstore.product.ProductService;
 
-// Các trang xem sản phẩm, ai cũng mở được
+/** Các trang xem sản phẩm, ai cũng mở được. */
 @Controller
 @RequestMapping("/catalog")
 public class CatalogController {
@@ -20,6 +21,7 @@ public class CatalogController {
         this.productService = productService;
     }
 
+    /** Danh sách sản phẩm, tìm theo tên hoặc mã và lọc theo danh mục. */
     @GetMapping
     public String list(
             @RequestParam(name = "name", defaultValue = "") String name,
@@ -28,7 +30,7 @@ public class CatalogController {
 
         model.addAttribute("products", productService.search(name, category)
             .stream()
-            .map(ProductView::of)
+            .map(this::toView)
             .toList());
         model.addAttribute("categories", productService.findAllCategories());
         model.addAttribute("name", name);
@@ -37,12 +39,17 @@ public class CatalogController {
         return "catalog/list";
     }
 
+    /** Chi tiết một sản phẩm, báo 404 nếu không có. */
     @GetMapping("/{id}")
     public String detail(@PathVariable("id") String id, Model model) {
 
         model.addAttribute("product",
-            ProductView.of(productService.getById(id)));
+            toView(productService.getById(id)));
 
         return "catalog/detail";
+    }
+
+    private ProductView toView(Product product) {
+        return ProductView.of(product, productService);
     }
 }

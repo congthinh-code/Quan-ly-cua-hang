@@ -8,6 +8,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+/**
+ * Tạo tài khoản quản lý ở lần chạy đầu.
+ *
+ * <p>Tên đăng nhập và mật khẩu lấy từ biến môi trường, không ghi trong mã
+ * nguồn. Salespoint mã hóa mật khẩu trước khi lưu.
+ */
 @Component
 public class AdminInitializer implements CommandLineRunner {
 
